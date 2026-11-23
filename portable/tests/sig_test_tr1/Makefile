@@ -1,21 +1,22 @@
 CC ?= gcc
 
-CFLAGS = -O3 -Wall -Wextra -std=c11 -ljansson \
-		 -DUSERSPACE \
-		 -DTEST \
-          -I. \
-          -I../../src \
-          -I../../sha2_32_core \
-          -I../../sha2_64_core \
-          -I../../ports/userspace \
-          -DML_DSA_FULL_MATRIX_BUFFER=0 \
-          -DML_DSA_FULL_MATRIX_BUFFER_SIGN=0 \
-          -DML_DSA_SIMD=1 \
-          -DSHA2_32=1 \
-          -DSHA2_64=1
+CFLAGS = -O3 -Wall -Wextra -std=c11 \
+         -DUSERSPACE \
+         -I. \
+         -I../../src \
+         -I../../sha2_32_core \
+         -I../../sha2_64_core \
+         -I../../ports/userspace \
+         -DML_DSA_FULL_MATRIX_BUFFER=0 \
+         -DML_DSA_FULL_MATRIX_BUFFER_SIGN=0 \
+         -DML_DSA_SIMD=1 \
+         -DSHA2_32=1 \
+         -DSHA2_64=1
+
+LDLIBS = -ljansson -lm
 
 SRC_CORE = \
-	../../ports/userspace/ml_dsa_userspace_port.c \
+    ../../ports/userspace/ml_dsa_userspace_port.c \
     ../../src/keccak_1600.c \
     ../../src/ml_dsa.c \
     ../../src/ml_dsa_create_keys.c \
@@ -29,14 +30,21 @@ SRC_CORE = \
     ../../sha2_32_core/sha2_32_core.c \
     ../../sha2_64_core/sha2_64.c \
     ../../sha2_64_core/sha2_64_core.c
-    
 
-TEST = test_external.c
+TARGETS = test_external test_internal
 
-TARGET = test_external
+.PHONY: all clean
 
-all:
-	$(CC) $(CFLAGS) $(SRC_CORE) $(TEST) -lm -o $(TARGET)
+all: $(TARGETS)
+
+test_external: $(SRC_CORE) test_external.c
+	$(CC) $(CFLAGS) -DTEST_EX $(SRC_CORE) test_external.c -o $@ $(LDLIBS)
+
+test_internal: $(SRC_CORE) test_internal.c
+	$(CC) $(CFLAGS) -DTEST_IN $(SRC_CORE) test_internal.c -o $@ $(LDLIBS)
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGETS)
+
+
+

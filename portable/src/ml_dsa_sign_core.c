@@ -20,7 +20,7 @@ int get_rho_double_prime(struct ml_dsa_keys *ctx, u8 deterministic, ml_dsa_entro
 	// Copy K in first 32 bytes
 	memcpy(ctx->workspace->scratch_buffer, ctx->K, ML_DSA_32_BYTES);
 	
-	#if defined(TEST)
+	#if defined(TEST_EX) || defined(TEST_IN)
 	
 	memcpy(ctx->workspace->scratch_buffer + ML_DSA_32_BYTES, test_rnd, ML_DSA_32_BYTES);
 	(void)deterministic; 

@@ -90,8 +90,15 @@
 #error "No ML-DSA port selected."
 #endif // HEADERS
 
-#if defined(TEST)
+#if defined(TEST_EX) || defined(TEST_IN)
 extern u8 test_rnd[ML_DSA_32_BYTES];
+#endif
+
+#if defined(TEST_IN)
+#define MSG_MAX_SIZE    8192
+extern u8 test_mes_prime[MSG_MAX_SIZE];
+extern u8 test_mu[ML_DSA_64_BYTES];
+extern bool external_mu;
 #endif
 
 #if defined(SHA2_32)

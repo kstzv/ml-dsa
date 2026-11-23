@@ -23,6 +23,10 @@ static inline size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loo
 static inline int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx);
 static inline int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer);
 
+#if defined(TEST_IN)
+static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
+#endif
+
 struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
 {
 	enum ml_dsa_level_k k;
@@ -113,7 +117,7 @@ void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx)
 	 ml_dsa_memzero(ctx, sizeof(struct ml_dsa_keys));
 	 ml_dsa_free(ctx); 
 }
-	
+
 	
 int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 *sig, size_t sig_len, u8 prehash, u8 deterministic, ml_dsa_entropy_fn entropy)
 {
@@ -130,7 +134,12 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 	int ret = 0;
 	
 	// Create mu
+	#if defined(TEST_IN)
+	if(external_mu) { memcpy(ctx->workspace->mu, test_mu, ML_DSA_64_BYTES); }
+	else { get_mu_internal(ctx->workspace->shake, ctx->workspace->mu, ctx->tr, msg, msg_len); }
+	#else
 	get_mu(ctx->workspace->shake, ctx->workspace->mu, ctx->tr, msg, msg_len, context, context_len, prehash);
+	#endif
 	ret = get_rho_double_prime(ctx, deterministic, entropy);
 	if(ret != 0) { return err_ml_dsa_sign(-ret); }
 	
@@ -895,8 +904,28 @@ static inline size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
 
     return buffer_ctr;
 }
-		
+
+#if defined(TEST_IN)
+
+static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len)
+{
+	shake_ctx_zero(shake);
+	shake_ctx_init(shake, mu, ML_DSA_64_BYTES, tr, ML_DSA_64_BYTES);
 	
+	shake->rate = 136;
+	shake_absorb(shake);
+	
+	shake->in = msg;
+	shake->inlen = msg_len;
+	shake_absorb(shake);
+	
+	shake_finalize(shake);
+	shake->pos = 0;
+	shake_squeeze(shake);
+}
+
+#endif
+		
 	
 	
 	
