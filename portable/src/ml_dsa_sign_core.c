@@ -346,6 +346,7 @@ bool ml_dsa_get_h(struct ml_dsa_keys *ctx, u8 *out)
 	return ret;
 } 
 
+// (works with secrets or data dependent on a secret)
 void ml_dsa_get_c(struct ml_dsa_keys *ctx, u8 *c)
 {
 	size_t counter_bytes = 0;

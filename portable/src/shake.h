@@ -3,6 +3,8 @@
 
 #include "ml_dsa_core_header.h"
 
+// Не забути тестанути шейк256 на витоки
+
 struct shake_ctx {
     u64 *state;
     size_t rate;

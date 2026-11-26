@@ -1,5 +1,7 @@
 #include "ml_dsa_core_header.h"
 
+// Перевірити - на витоки функції пакування та розпакування 
+
 struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy);
 struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, size_t size_buffer, u8 level);
 void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx);
