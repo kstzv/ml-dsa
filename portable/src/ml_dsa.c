@@ -196,7 +196,7 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 
 int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, const u8 *sig, size_t sig_len, u8 prehash)
 {
-	if((!msg && msg_len) || (!context && context_len) || !sig || context_len > ML_DSA_SIZE_MAX_CONTEXT || prehash > 1) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
+	if((!msg && msg_len) || (!context && context_len) || !sig || context_len > ML_DSA_SIZE_MAX_CONTEXT || prehash > 12) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	
 	if(sig_len != ML_DSA_44_SIZE_SIG && sig_len != ML_DSA_65_SIZE_SIG && sig_len != ML_DSA_87_SIZE_SIG) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	
@@ -269,7 +269,16 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 		shake256(inside_ctx->shake);
 	}
 	
+	#if defined(TEST_IN)
+	
+	if(external_mu) { memcpy(inside_ctx->mu, test_mu, ML_DSA_64_BYTES); }
+	else { get_mu_internal(inside_ctx->shake, inside_ctx->mu, inside_ctx->tr, test_mes_prime, msg_len); }
+		
+	#else
+	
 	get_mu(inside_ctx->shake, inside_ctx->mu, inside_ctx->tr, msg, msg_len, context, context_len, prehash);
+	
+	#endif
 	
 	#if ML_DSA_FULL_MATRIX_BUFFER
 

@@ -1,4 +1,4 @@
-ML-DSA stress test update (based on uploaded sources, 2026-11-12)
+# ML-DSA stress test update (based on uploaded sources, 2026-11-12)
 
 Copy portable/tests/ml_dsa_stress_test/{ml_dsa_stress_test.c,Makefile} into your repo.
 Apply ml_dsa_fixes.patch from the repository root:

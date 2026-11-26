@@ -19,7 +19,7 @@ CORE_SRC := $(SRC_DIR)/ml_dsa.c \
             $(SRC_DIR)/ml_dsa_verify_core.c \
             $(SRC_DIR)/shake.c \
             $(SRC_DIR)/keccak_1600.c
-PORT_SRC := $(PORT_DIR)/ml_dsa_usersapce_port.c
+PORT_SRC := $(PORT_DIR)/ml_dsa_userspace_port.c
 TEST_SRC := ml_dsa_stress_test.c
 SOURCES := $(TEST_SRC) $(CORE_SRC) $(PORT_SRC)
 
