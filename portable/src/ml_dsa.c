@@ -441,7 +441,7 @@ void destructor_verify_pool(struct ml_dsa_verify_ctx *ctx)
 	ml_dsa_free(ctx);
 }
 
-// Отримання закритого ключ
+// Отримання закритого ключa (works with secrets or data dependent on a secret)
 int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 {
 	if(!ctx || !ctx->workspace || !buffer) { return err_ml_dsa_get_sk(-ML_DSA_EINVAL); }
@@ -538,7 +538,7 @@ int ml_dsa_get_pk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 	
 	
 //---------------------------------------------------------------------------------------------------------------------------------
-// Створення контексту на основі закритого ключа-повідомлення згідно стандарту 
+// Створення контексту на основі закритого ключа-повідомлення згідно стандарту (works with secrets or data dependent on a secret)
 struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, size_t size_buffer, u8 level)
 {
 	if(!sk_buffer) { return err_ml_dsa_create_keys_object_from_imported_sk(-ML_DSA_EINVAL); }
