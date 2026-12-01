@@ -152,32 +152,52 @@ bool ml_dsa_get_z(struct ml_dsa_keys *ctx, u8 *out)
 		
 		for(size_t i = 0; i < ctx->l; i++) { ml_dsa_intt(ctx->workspace->temp_vector_buffer + i * ML_DSA_N); }
 		
+		const s32 bound = gamma - beta;
+		s32 z;
+		u32 upper, lower;
+		
+		// Неприємне місце - в попердньому коді тут був витік по ct, в цьмоу його вже не зафіксовано, але на всяк випадок хай буде тут ця мітка
 		for(size_t i = 0; i < ctx->l; i++)
 		{
 			size_t j = 0;
 			while(j < ML_DSA_N)
 			{
-				// ct: компілятор може підсунути свиню, треба буде дивитсия асемблер
 				ctx->workspace->vect_y[j + i * ML_DSA_N] += ctx->workspace->temp_vector_buffer[j + i * ML_DSA_N];
-				temp_mass[0] = gamma - ctx->workspace->vect_y[j + i * ML_DSA_N];
-				ret |= (ctx->workspace->vect_y[j + i * ML_DSA_N] >= gamma - beta || ctx->workspace->vect_y[j + i * ML_DSA_N] <= -(gamma - beta));
+				z = ctx->workspace->vect_y[j + i * ML_DSA_N];
+				temp_mass[0] = gamma - z;
+
+				upper = (u32)(bound - 1 - z);
+				lower = (u32)(z + bound - 1);
+				ret |= (upper | lower) >> 31;
 				j++;
-				
+
 				ctx->workspace->vect_y[j + i * ML_DSA_N] += ctx->workspace->temp_vector_buffer[j + i * ML_DSA_N];
-				temp_mass[1] = gamma - ctx->workspace->vect_y[j + i * ML_DSA_N];
-				ret |= (ctx->workspace->vect_y[j + i * ML_DSA_N] >= gamma - beta || ctx->workspace->vect_y[j + i * ML_DSA_N] <= -(gamma - beta));
+				z = ctx->workspace->vect_y[j + i * ML_DSA_N];
+				temp_mass[1] = gamma - z;
+
+				upper = (u32)(bound - 1 - z);
+				lower = (u32)(z + bound - 1);
+				ret |= (upper | lower) >> 31;
 				j++;
-				
+
 				ctx->workspace->vect_y[j + i * ML_DSA_N] += ctx->workspace->temp_vector_buffer[j + i * ML_DSA_N];
-				temp_mass[2] = gamma - ctx->workspace->vect_y[j + i * ML_DSA_N];
-				ret |= (ctx->workspace->vect_y[j + i * ML_DSA_N] >= gamma - beta || ctx->workspace->vect_y[j + i * ML_DSA_N] <= -(gamma - beta));
+				z = ctx->workspace->vect_y[j + i * ML_DSA_N];
+				temp_mass[2] = gamma - z;
+
+				upper = (u32)(bound - 1 - z);
+				lower = (u32)(z + bound - 1);
+				ret |= (upper | lower) >> 31;
 				j++;
-				
+
 				ctx->workspace->vect_y[j + i * ML_DSA_N] += ctx->workspace->temp_vector_buffer[j + i * ML_DSA_N];
-				temp_mass[3] = gamma - ctx->workspace->vect_y[j + i * ML_DSA_N];
-				ret |= (ctx->workspace->vect_y[j + i * ML_DSA_N] >= gamma - beta || ctx->workspace->vect_y[j + i * ML_DSA_N] <= -(gamma - beta));
+				z = ctx->workspace->vect_y[j + i * ML_DSA_N];
+				temp_mass[3] = gamma - z;
+
+				upper = (u32)(bound - 1 - z);
+				lower = (u32)(z + bound - 1);
+				ret |= (upper | lower) >> 31;
 				j++;
-				
+
 				pack_z(temp_mass, temp_out);
 				temp_out += bytes_counter;
 			}
@@ -248,6 +268,9 @@ bool ml_dsa_get_r0(struct ml_dsa_keys *ctx)
 		beta = ML_DSA_87_BETA;
 	}else { return 1; }
 	
+	const u32 bound = (u32)(gamma - beta - 1);
+    u32 upper, lower;
+	
 	for(size_t i = 0; i < ctx->k; i++)
 	{
 		for(size_t j = 0; j < ML_DSA_N; j++)
@@ -260,11 +283,17 @@ bool ml_dsa_get_r0(struct ml_dsa_keys *ctx)
 	
 	for(size_t i = 0; i < ctx->k; i++)
 	{
+		// Паскудне місце
 		for(size_t j = 0; j < ML_DSA_N; j++)
 		{
 			ctx->workspace->vect_w[j + i * ML_DSA_N] -= ctx->workspace->temp_vector_buffer[j + i * ML_DSA_N];
-			ml_dsa_decompose(&ctx->workspace->vect_w[j + i * ML_DSA_N], gamma, NULL, &temp);
-			ret |= ((temp >= gamma - beta) || (temp <= -(gamma - beta))); // ct: компілятор може підсунути свиню, треба буде дивитсия асемблер
+
+            ml_dsa_decompose(&ctx->workspace->vect_w[j + i * ML_DSA_N], gamma, NULL, &temp);
+
+            upper = bound - (u32)temp;
+            lower = bound + (u32)temp;
+
+            ret |= (upper | lower) >> 31;
 		}
 	}
 	
