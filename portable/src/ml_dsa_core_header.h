@@ -137,6 +137,16 @@ extern bool external_mu;
 #error "You need to specify 1, 2, or 4 for SIMD"
 #endif
 
+// Remove static for dudect test
+#if defined(ML_DSA_DUDECT_TEST)
+    #define STATIC
+    #define STATIC_INLINE
+#else
+    #define STATIC static
+    #define STATIC_INLINE static inline
+#endif
+
+
 // Перші 10 байт, останній змінний
 static const u8 oid_hash_base[10] = { 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02 };
 
@@ -436,7 +446,8 @@ static inline void ml_dsa_decompose(s32 *r, s32 gamma2, s32 *r1, s32 *r0)
     } else 
     {
         high = (high * 11275 + (1 << 23)) >> 24;
-        high ^= ((43 - high) >> 31) & high;
+        volatile s32 mask = (43 - high) >> 31;
+		high ^= mask & high;
     }
 
     s32 low = *r - high * 2 * gamma2;
@@ -452,6 +463,19 @@ static inline s32 ml_dsa_freeze(s32 val)
     val = ml_dsa_barrett_reduce(val);
     val += (val >> 31) & ML_DSA_Q;
     return val;
-}				 
+}	
+
+
+#if ML_DSA_DUDECT_TEST
+
+STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops);
+STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops);
+STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops);
+STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops);
+
+STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx);
+STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer);		
+
+#endif	 
 
 #endif // ML_DSA_CORE_HEADER_H

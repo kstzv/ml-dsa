@@ -133,13 +133,14 @@ void prepare_inputs(dudect_config_t *c,
 
         classes[i] = randombit();
 
-        if (classes[i] == 0)
+        generate_input(input);
+
+        const s32 mask = -(s32)(classes[i] == 0);
+
+        for (size_t j = 0; j < COEFS; j++)
         {
-            memcpy(input, &fixed_input, sizeof(*input));
-        }
-        else
-        {
-            generate_input(input);
+            input->s2[j] ^=
+                (input->s2[j] ^ fixed_input.s2[j]) & mask;
         }
     }
 }

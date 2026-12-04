@@ -10,23 +10,23 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, const u8 *sig, size_t sig_len, u8 prehash);
 
 int ml_dsa_get_pk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer);
-int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer);
+int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer); // ct rew
 
 struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots, u8 *pk, size_t size_pk);
 void destructor_verify_pool(struct ml_dsa_verify_ctx *ctx);
 
-static inline size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k);
-static inline size_t pack_t0(const s32 *t0, u8 *buffer, u8 k);
-static inline size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops);
-static inline size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops);
-static inline size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops);
-static inline size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops);
+STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k);
+STATIC_INLINE size_t pack_t0(const s32 *t0, u8 *buffer, u8 k);
+STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops); // ct test
+STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops); // ct test
+STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops); // ct test
+STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops); // ct test
 
-static inline int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx);
-static inline int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer);
+STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx); // ct rew
+STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer); // ct rew
 
 #if defined(TEST_IN)
-static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
+STATIC void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
 #endif
 
 struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
@@ -599,7 +599,7 @@ struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, si
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-static inline int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
+STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 {
 	if(!ctx || !ctx->workspace || !sk_buffer) { return ML_DSA_EINVAL; }
 	if(!ctx->s1 || !ctx->s2 || !ctx->t0 || !ctx->workspace) { return ML_DSA_EINVAL; }
@@ -686,7 +686,7 @@ static inline int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 	return 0;
 }
 
-static inline int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
+STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 {
 	if(!ctx) { return ML_DSA_EINVAL; }
 	int ret = 0;
@@ -731,7 +731,7 @@ static inline int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-static inline size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops)
+STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
 	size_t buffer_ctr = 0;
@@ -777,7 +777,7 @@ static inline size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loo
 	return buffer_ctr * (size_t)invalid;
 }
 		
-static inline size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
+STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
 	size_t buffer_ctr = 0;
@@ -797,7 +797,7 @@ static inline size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
 	return buffer_ctr * (size_t)invalid;
 }		
 	
-static inline size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops)
+STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
 	size_t buffer_ctr = 0;
@@ -847,7 +847,7 @@ static inline size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops
 	return buffer_ctr;
 }
 
-static inline size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
+STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
 	size_t buffer_ctr = 0;
@@ -869,7 +869,7 @@ static inline size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
 
 //==========================================================================================================================================================
 
-static inline size_t pack_t0(const s32 *t0, u8 *buffer, u8 k)
+STATIC_INLINE size_t pack_t0(const s32 *t0, u8 *buffer, u8 k)
 {
     size_t buffer_ctr = 0;
     u32 accumulator = 0;
@@ -893,7 +893,7 @@ static inline size_t pack_t0(const s32 *t0, u8 *buffer, u8 k)
     return buffer_ctr;
 }
 
-static inline size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
+STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
 {
     size_t buffer_ctr = 0;
     u32 accumulator = 0;
