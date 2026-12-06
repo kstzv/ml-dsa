@@ -35,9 +35,7 @@ static u64 rng_next(u64 *state)
 static volatile s32 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -47,18 +45,13 @@ void prepare_inputs(dudect_config_t *c,
 
         for(size_t j = 0; j < REDUCTIONS_PER_MEASUREMENT; j++)
         {
-            s64 value = (s64)(
-                rng_next(&rng_data_state) %
-                (2ULL * (u64)MONT_BOUND - 1ULL)
-            );
+            s64 value = (s64)(rng_next(&rng_data_state) % (2ULL * (u64)MONT_BOUND - 1ULL));
 
             value -= MONT_BOUND - 1;
 
             if(classes[i] == 0) { value = 0; }
 
-            memcpy(input + j * sizeof(s64),
-                   &value,
-                   sizeof(s64));
+            memcpy(input + j * sizeof(s64), &value, sizeof(s64));
         }
     }
 }
@@ -70,10 +63,7 @@ u8 do_one_computation(u8 *data)
     {
         s64 value;
 
-        memcpy(&value,
-               data + i * sizeof(s64),
-               sizeof(s64));
-
+        memcpy(&value, data + i * sizeof(s64), sizeof(s64));
         dudect_sink = ml_dsa_montgomery_reduce(value);
     }
 
@@ -81,22 +71,18 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize dudect
     dudect_ctx_t ctx;
     dudect_config_t config;
     dudect_state_t state;
 
-    config.chunk_size =
-        REDUCTIONS_PER_MEASUREMENT * sizeof(s64);
+    config.chunk_size = REDUCTIONS_PER_MEASUREMENT * sizeof(s64);
 
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

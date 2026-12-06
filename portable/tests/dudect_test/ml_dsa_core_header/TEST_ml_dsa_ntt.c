@@ -36,9 +36,7 @@ static s32 poly[ML_DSA_N];
 static volatile s32 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -76,7 +74,7 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize dudect
     dudect_ctx_t ctx;
@@ -86,10 +84,7 @@ int main(void)
     config.chunk_size = sizeof(poly);
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

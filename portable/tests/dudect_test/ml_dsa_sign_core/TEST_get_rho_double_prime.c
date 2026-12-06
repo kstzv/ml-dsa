@@ -71,7 +71,7 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize ML-DSA structures
     keys.workspace = &workspace;
@@ -79,11 +79,7 @@ int main(void)
     workspace.scratch_buffer = scratch_buffer;
     workspace.shake = &shake;
 
-    if(shake_ctx_get_mem(&shake, shake_state, 25) != 0)
-    {
-        return 2;
-    }
-
+    if(shake_ctx_get_mem(&shake, shake_state, 25) != 0) { return 2; }
     shake_ctx_zero(&shake);
 
     memset(workspace.mu, 0xA5, ML_DSA_64_BYTES);
@@ -96,10 +92,7 @@ int main(void)
     config.chunk_size = ML_DSA_32_BYTES;
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

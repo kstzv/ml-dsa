@@ -42,9 +42,7 @@ static u8 output_buffer[OUTPUT_SIZE * 2];
 static volatile u8 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -72,13 +70,7 @@ u8 do_one_computation(u8 *data)
     shake_ctx_zero(&shake);
 
     // Initialize SHAKE128
-    shake_ctx_init(
-        &shake,
-        output_buffer,
-        OUTPUT_SIZE,
-        input_buffer,
-        INPUT_SIZE
-    );
+    shake_ctx_init(&shake, output_buffer, OUTPUT_SIZE, input_buffer, INPUT_SIZE);
 
     // Absorb, finalize and squeeze
     shake128(&shake);
@@ -90,21 +82,16 @@ u8 do_one_computation(u8 *data)
     shake128(&shake);
 
     // Prevent optimization
-    dudect_sink = output_buffer[0] ^
-                  output_buffer[OUTPUT_SIZE] ^
-                  output_buffer[2 * OUTPUT_SIZE - 1];
+    dudect_sink = output_buffer[0] ^ output_buffer[OUTPUT_SIZE] ^ output_buffer[2 * OUTPUT_SIZE - 1];
 
     return dudect_sink;
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize SHAKE context memory
-    if(shake_ctx_get_mem(&shake, shake_state, 25) != 0)
-    {
-        return 2;
-    }
+    if(shake_ctx_get_mem(&shake, shake_state, 25) != 0) { return 2; }
 
     // Initialize dudect
     dudect_ctx_t ctx;
@@ -114,10 +101,7 @@ int main(void)
     config.chunk_size = INPUT_SIZE;
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

@@ -69,9 +69,7 @@ static struct ml_dsa_keys keys;
 static struct ml_dsa_workspace workspace;
 
 // Contiguous workspace memory
-static s32 workspace_buffer[
-    (2 * TEST_K + TEST_L) * ML_DSA_N
-];
+static s32 workspace_buffer[(2 * TEST_K + TEST_L) * ML_DSA_N];
 
 // Output buffer
 static u8 sk_buffer[TEST_SK_SIZE];
@@ -84,17 +82,14 @@ void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
-        struct test_input *input =
-            (struct test_input *)(input_data + i * c->chunk_size);
+        struct test_input *input = (struct test_input *)(input_data + i * c->chunk_size);
 
         classes[i] = (u8)(rng_next(&rng_class_state) & 1U);
 
         // Generate s1
         for(size_t j = 0; j < TEST_L * ML_DSA_N; j++)
         {
-            s32 value = (s32)(
-                rng_next(&rng_data_state) % (2 * TEST_ETA + 1)
-            ) - TEST_ETA;
+            s32 value = (s32)(rng_next(&rng_data_state) % (2 * TEST_ETA + 1)) - TEST_ETA;
 
             if(classes[i] == 0) { value = 0; }
 
@@ -104,9 +99,7 @@ void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
         // Generate s2
         for(size_t j = 0; j < TEST_K * ML_DSA_N; j++)
         {
-            s32 value = (s32)(
-                rng_next(&rng_data_state) % (2 * TEST_ETA + 1)
-            ) - TEST_ETA;
+            s32 value = (s32)(rng_next(&rng_data_state) % (2 * TEST_ETA + 1)) - TEST_ETA;
 
             if(classes[i] == 0) { value = 0; }
 
@@ -116,8 +109,7 @@ void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
         // Generate t0
         for(size_t j = 0; j < TEST_K * ML_DSA_N; j++)
         {
-            s32 value = 4096 -
-                (s32)(rng_next(&rng_data_state) & 0x1FFFU);
+            s32 value = 4096 - (s32)(rng_next(&rng_data_state) & 0x1FFFU);
 
             if(classes[i] == 0) { value = 0; }
 
@@ -135,10 +127,7 @@ void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
         }
 
         // Convert s1 to NTT representation
-        for(size_t j = 0; j < TEST_L; j++)
-        {
-            ml_dsa_ntt(input->s1 + j * ML_DSA_N);
-        }
+        for(size_t j = 0; j < TEST_L; j++) { ml_dsa_ntt(input->s1 + j * ML_DSA_N); }
 
         // Convert s2 and t0 to NTT representation
         for(size_t j = 0; j < TEST_K; j++)
@@ -160,15 +149,13 @@ u8 do_one_computation(u8 *data)
 
     memcpy(keys.K, input->K, ML_DSA_32_BYTES);
 
-    dudect_sink = ml_dsa_get_sk(
-        &keys, sk_buffer, TEST_SK_SIZE
-    );
+    dudect_sink = ml_dsa_get_sk(&keys, sk_buffer, TEST_SK_SIZE);
 
     return sk_buffer[2 * ML_DSA_32_BYTES + ML_DSA_64_BYTES];
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize ML-DSA structures
     keys.workspace = &workspace;
@@ -179,11 +166,9 @@ int main(void)
     // Initialize contiguous workspace
     workspace.temp_vector_buffer = workspace_buffer;
 
-    workspace.vect_w =
-        workspace.temp_vector_buffer + TEST_K * ML_DSA_N;
+    workspace.vect_w = workspace.temp_vector_buffer + TEST_K * ML_DSA_N;
 
-    workspace.vect_y =
-        workspace.vect_w + TEST_K * ML_DSA_N;
+    workspace.vect_y = workspace.vect_w + TEST_K * ML_DSA_N;
 
     // Initialize dudect
     dudect_ctx_t ctx;
@@ -193,10 +178,7 @@ int main(void)
     config.chunk_size = sizeof(struct test_input);
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     printf("Testing ML-DSA-%d\n", TEST_LEVEL);
 

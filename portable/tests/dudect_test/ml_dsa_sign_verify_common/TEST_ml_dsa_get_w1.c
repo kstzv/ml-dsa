@@ -37,9 +37,7 @@ static s32 vect_w1[TEST_K * ML_DSA_N];
 static volatile u8 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -49,8 +47,7 @@ void prepare_inputs(dudect_config_t *c,
 
         for(size_t j = 0; j < TEST_K * ML_DSA_N; j++)
         {
-            s32 value = (s32)(rng_next(&rng_data_state)
-                              % ML_DSA_Q);
+            s32 value = (s32)(rng_next(&rng_data_state) % ML_DSA_Q);
 
             if(classes[i] == 0) { value = 0; }
 
@@ -66,12 +63,7 @@ u8 do_one_computation(u8 *data)
 {
     memcpy(vect_w, data, sizeof(vect_w));
 
-    ml_dsa_get_w1(
-        vect_w,
-        vect_w1,
-        NULL,
-        TEST_K
-    );
+    ml_dsa_get_w1(vect_w, vect_w1, NULL, TEST_K);
 
     dudect_sink = (u8)vect_w1[0];
 
@@ -79,7 +71,7 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize dudect
     dudect_ctx_t ctx;
@@ -89,10 +81,7 @@ int main(void)
     config.chunk_size = sizeof(vect_w);
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

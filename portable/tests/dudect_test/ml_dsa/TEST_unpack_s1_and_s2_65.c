@@ -71,12 +71,11 @@ void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 u8 do_one_computation(u8 *data)
 {
     dudect_sink = unpack_s1_and_s2_65(s, data, TEST_L);
-
     return (u8)s[0];
 }
 
 // Run test
-int main(void)
+int main()
 {
     dudect_ctx_t ctx;
     dudect_config_t config;
@@ -85,10 +84,7 @@ int main(void)
     config.chunk_size = PACKED_SIZE;
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

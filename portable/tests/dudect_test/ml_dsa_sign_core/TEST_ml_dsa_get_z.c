@@ -79,19 +79,13 @@ static void generate_input(struct test_input *input)
     {
         u8 val = buffer[i];
 
-        while (val >= limit)
-        {
-            randombytes(&val, 1);
-        }
+        while (val >= limit) { randombytes(&val, 1); }
 
         input->s1[i] = TEST_ETA - (s32)(val % range);
     }
 
     // Transform s1 into NTT representation
-    for (size_t i = 0; i < TEST_L; i++)
-    {
-        ml_dsa_ntt(input->s1 + i * ML_DSA_N);
-    }
+    for (size_t i = 0; i < TEST_L; i++) { ml_dsa_ntt(input->s1 + i * ML_DSA_N); }
 
     // Generate y in the valid coefficient range
     randombytes((u8 *)input->y, sizeof(input->y));
@@ -110,42 +104,31 @@ static void generate_input(struct test_input *input)
 // DUDECT: function under test
 uint8_t do_one_computation(uint8_t *data)
 {
-    struct test_input *input =
-        (struct test_input *)data;
+    struct test_input *input = (struct test_input *)data;
 
     keys.s1 = input->s1;
     workspace.vect_y = input->y;
 
-    return (uint8_t)ml_dsa_get_z(&keys, output);
+    return (u8)ml_dsa_get_z(&keys, output);
 }
 
 
 // DUDECT: fixed vs random inputs
-void prepare_inputs(dudect_config_t *c,
-                    uint8_t *input_data,
-                    uint8_t *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for (size_t i = 0; i < c->number_measurements; i++)
     {
-        struct test_input *input =
-            (struct test_input *)
-            (input_data + i * c->chunk_size);
+        struct test_input *input = (struct test_input *)(input_data + i * c->chunk_size);
 
         classes[i] = randombit();
 
-        if (classes[i] == 0)
-        {
-            memcpy(input, &fixed_input, sizeof(*input));
-        }
-        else
-        {
-            generate_input(input);
-        }
+        if (classes[i] == 0) { memcpy(input, &fixed_input, sizeof(*input)); }
+        else { generate_input(input); }
     }
 }
 
 
-int main(void)
+int main()
 {
     // Initialize ML-DSA context
     keys.k = TEST_K;
@@ -161,10 +144,7 @@ int main(void)
     u64 shake_state[25] = {0};
     u8 c_seed[ML_DSA_64_BYTES] = {0};
 
-    if (shake_ctx_get_mem(&shake, shake_state, 25) != 0)
-    {
-        return EXIT_FAILURE;
-    }
+    if (shake_ctx_get_mem(&shake, shake_state, 25) != 0) { return EXIT_FAILURE; }
 
     ml_dsa_get_poly_c(poly_c, c_seed, &shake, TEST_K);
     ml_dsa_ntt(poly_c);
@@ -172,36 +152,20 @@ int main(void)
     // Generate fixed input for class 0
     generate_input(&fixed_input);
 
-    for (size_t i = 0; i < COEFS; i++)
-    {
-        fixed_input.y[i] = TEST_GAMMA;
-    }
+    for (size_t i = 0; i < COEFS; i++) { fixed_input.y[i] = TEST_GAMMA; }
 
     // Initialize DUDECT
-    dudect_config_t config = {
-        .chunk_size = sizeof(struct test_input),
-        .number_measurements = NUMBER_MEASUREMENTS
-    };
+    dudect_config_t config = { .chunk_size = sizeof(struct test_input), .number_measurements = NUMBER_MEASUREMENTS };
 
     dudect_ctx_t ctx;
 
-    if (dudect_init(&ctx, &config) != 0)
-    {
-        return EXIT_FAILURE;
-    }
+    if (dudect_init(&ctx, &config) != 0) { return EXIT_FAILURE; }
 
     dudect_state_t state = DUDECT_NO_LEAKAGE_EVIDENCE_YET;
 
-for (size_t i = 0;
-     i < MAX_MEASUREMENTS / NUMBER_MEASUREMENTS &&
-     state == DUDECT_NO_LEAKAGE_EVIDENCE_YET;
-     i++)
-{
-    state = dudect_main(&ctx);
-}
+	for (size_t i = 0; i < MAX_MEASUREMENTS / NUMBER_MEASUREMENTS && state == DUDECT_NO_LEAKAGE_EVIDENCE_YET; i++) { state = dudect_main(&ctx); }
 
-dudect_free(&ctx);
+	dudect_free(&ctx);
 
-return (state == DUDECT_NO_LEAKAGE_EVIDENCE_YET)
-       ? EXIT_SUCCESS : EXIT_FAILURE;
+	return (state == DUDECT_NO_LEAKAGE_EVIDENCE_YET) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

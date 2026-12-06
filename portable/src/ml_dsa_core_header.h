@@ -443,7 +443,7 @@ static inline void ml_dsa_decompose(s32 *r, s32 gamma2, s32 *r1, s32 *r0)
     {
         high = (high * 1025 + (1 << 21)) >> 22;
         high &= 15;
-    } else 
+    }else 
     {
         high = (high * 11275 + (1 << 23)) >> 24;
         volatile s32 mask = (43 - high) >> 31;

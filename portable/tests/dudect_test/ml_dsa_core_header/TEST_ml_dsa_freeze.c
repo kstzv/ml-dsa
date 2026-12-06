@@ -36,9 +36,7 @@ static u64 rng_next(u64 *state)
 static volatile s32 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -46,15 +44,9 @@ void prepare_inputs(dudect_config_t *c,
 
         classes[i] = (u8)(rng_next(&rng_class_state) & 1U);
 
-        for(size_t j = 0;
-            j < FREEZES_PER_MEASUREMENT;
-            j++)
+        for(size_t j = 0; j < FREEZES_PER_MEASUREMENT; j++)
         {
-            s64 value = (s64)(
-                rng_next(&rng_data_state) %
-                (u64)((s64)FREEZE_MAX -
-                      (s64)FREEZE_MIN + 1)
-            );
+            s64 value = (s64)(rng_next(&rng_data_state) % (u64)((s64)FREEZE_MAX - (s64)FREEZE_MIN + 1));
 
             value += (s64)FREEZE_MIN;
 
@@ -62,9 +54,7 @@ void prepare_inputs(dudect_config_t *c,
 
             if(classes[i] == 0) { coef = 0; }
 
-            memcpy(input + j * sizeof(s32),
-                   &coef,
-                   sizeof(s32));
+            memcpy(input + j * sizeof(s32), &coef, sizeof(s32));
         }
     }
 }
@@ -72,16 +62,10 @@ void prepare_inputs(dudect_config_t *c,
 // Function under test
 u8 do_one_computation(u8 *data)
 {
-    for(size_t i = 0;
-        i < FREEZES_PER_MEASUREMENT;
-        i++)
+    for(size_t i = 0; i < FREEZES_PER_MEASUREMENT; i++)
     {
         s32 value;
-
-        memcpy(&value,
-               data + i * sizeof(s32),
-               sizeof(s32));
-
+        memcpy(&value, data + i * sizeof(s32), sizeof(s32));
         dudect_sink = ml_dsa_freeze(value);
     }
 
@@ -89,22 +73,18 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize dudect
     dudect_ctx_t ctx;
     dudect_config_t config;
     dudect_state_t state;
 
-    config.chunk_size =
-        FREEZES_PER_MEASUREMENT * sizeof(s32);
+    config.chunk_size = FREEZES_PER_MEASUREMENT * sizeof(s32);
 
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)

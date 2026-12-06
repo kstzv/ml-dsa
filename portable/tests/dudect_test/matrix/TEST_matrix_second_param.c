@@ -48,9 +48,7 @@ static s32 result[TEST_K * ML_DSA_N];
 static volatile u8 dudect_sink;
 
 // Prepare test data
-void prepare_inputs(dudect_config_t *c,
-                    u8 *input_data,
-                    u8 *classes)
+void prepare_inputs(dudect_config_t *c, u8 *input_data, u8 *classes)
 {
     for(size_t i = 0; i < c->number_measurements; i++)
     {
@@ -72,10 +70,7 @@ void prepare_inputs(dudect_config_t *c,
         }
 
         // Convert input vector to the NTT domain
-        for(size_t j = 0; j < TEST_L; j++)
-        {
-            ml_dsa_ntt(vect + j * ML_DSA_N);
-        }
+        for(size_t j = 0; j < TEST_L; j++) { ml_dsa_ntt(vect + j * ML_DSA_N); }
 
         memcpy(input, vect, sizeof(vect));
     }
@@ -86,16 +81,7 @@ u8 do_one_computation(u8 *data)
 {
     memcpy(vect, data, sizeof(vect));
 
-    int ret = mult_matrix(
-        rho,
-        vect,
-        result,
-        &shake,
-        scratch_buffer,
-        TEST_K,
-        TEST_L,
-        NULL
-    );
+    int ret = mult_matrix(rho, vect, result, &shake, scratch_buffer, TEST_K, TEST_L, NULL);
 
     dudect_sink = (u8)result[0];
 
@@ -103,20 +89,13 @@ u8 do_one_computation(u8 *data)
 }
 
 // Run test
-int main(void)
+int main()
 {
     // Initialize fixed public seed
-    for(size_t i = 0; i < ML_DSA_32_BYTES; i++)
-    {
-        rho[i] = (u8)i;
-    }
+    for(size_t i = 0; i < ML_DSA_32_BYTES; i++) { rho[i] = (u8)i; }
 
     // Initialize SHAKE
-    if(shake_ctx_get_mem(&shake, shake_state,
-                        ML_DSA_SIZE_MEM_KECCAK) != 0)
-    {
-        return 2;
-    }
+    if(shake_ctx_get_mem(&shake, shake_state, ML_DSA_SIZE_MEM_KECCAK) != 0) { return 2; }
 
     shake_ctx_zero(&shake);
 
@@ -128,10 +107,7 @@ int main(void)
     config.chunk_size = sizeof(vect);
     config.number_measurements = NUMBER_MEASUREMENTS;
 
-    if(dudect_init(&ctx, &config) != 0)
-    {
-        return 2;
-    }
+    if(dudect_init(&ctx, &config) != 0) { return 2; }
 
     // Run measurements
     for(size_t i = 0; i < MAX_BATCHES; i++)
