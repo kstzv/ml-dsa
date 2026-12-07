@@ -6,8 +6,7 @@ CFLAGS = -O3 -Wall -Wextra -std=c11 -m64 \
          -I. \
          -I../../../../src \
          -I../../../../ports/userspace \
-         -DML_DSA_FULL_MATRIX_BUFFER=0 \
-         -DML_DSA_SIMD=1
+         -DML_DSA_FULL_MATRIX_BUFFER=0
 
 SRC = ../../../../src/ml_dsa_create_keys.c
 

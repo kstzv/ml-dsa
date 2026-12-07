@@ -4,7 +4,7 @@ CC ?= gcc
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O3 -g3 -fno-omit-frame-pointer -pthread
 
 # ML-DSA configuration
-CPPFLAGS = -I. -DUSERSPACE -DML_DSA_SIMD=1 \
+CPPFLAGS = -I. -DUSERSPACE \
 			-I../../src \
 			-I../../ports/userspace \
            -DML_DSA_FULL_MATRIX_BUFFER=0 \

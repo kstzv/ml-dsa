@@ -93,7 +93,7 @@ static int run_threads(struct verify_args *v)
     {
         args[created] = (struct thread_args){ .shared = v, .id = created };
         int ret = pthread_create(&threads[created], NULL, verify_worker, &args[created]);
-        if (ret != 0) 
+        if(ret != 0) 
         {
             fprintf(stderr, "pthread_create: %d\n", ret);
             failed = 1;

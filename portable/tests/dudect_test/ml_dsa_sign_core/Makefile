@@ -6,8 +6,7 @@ CFLAGS = -O3 -std=c11 -Wall -Wextra \
          -DUSERSPACE \
          -I../../../../src \
          -I../../../../ports/userspace \
-         -DML_DSA_FULL_MATRIX_BUFFER=0 \
-         -DML_DSA_SIMD=1
+         -DML_DSA_FULL_MATRIX_BUFFER=0
 			
 LDFLAGS = -lm
 

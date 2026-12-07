@@ -6,7 +6,7 @@ PORT_DIR := ../../ports/userspace
 TARGET := ml_dsa_stress_test
 ASAN_TARGET := ml_dsa_stress_test_asan
 
-CPPFLAGS += -DUSERSPACE -DML_DSA_SIMD=1 -DML_DSA_FULL_MATRIX_BUFFER=0 \
+CPPFLAGS += -DUSERSPACE -DML_DSA_FULL_MATRIX_BUFFER=0 \
             -I$(SRC_DIR) -I$(PORT_DIR)
 CFLAGS ?= -std=c11 -O2 -g -Wall -Wextra
 

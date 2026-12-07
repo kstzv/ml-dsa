@@ -113,29 +113,9 @@ extern bool external_mu;
 
 #endif
 
-
-// for SIMD-frendly
-#ifndef ML_DSA_SIMD
-#error "ML_DSA_SIMD must be defined"
-#endif
-
-#define ML_DSA_SIZE_KECCAK_SIMD_1 25
-#define ML_DSA_SIZE_KECCAK_SIMD_2 50
-#define ML_DSA_SIZE_KECCAK_SIMD_4 100
-
-// Подумати над організацією заголовків, уникнення циклічної залежності 
-#if ML_DSA_SIMD == 1
-#define ML_DSA_SIZE_MEM_KECCAK ML_DSA_SIZE_KECCAK_SIMD_1
+// Header and const for SHA3
 #include "shake.h"
-#elif ML_DSA_SIMD == 2
-#define ML_DSA_SIZE_MEM_KECCAK ML_DSA_SIZE_KECCAK_SIMD_2
-#include "shake_x2.h"
-#elif ML_DSA_SIMD == 4
-#define ML_DSA_SIZE_MEM_KECCAK ML_DSA_SIZE_KECCAK_SIMD_4
-#include "shake_x4.h"
-#else 
-#error "You need to specify 1, 2, or 4 for SIMD"
-#endif
+#define ML_DSA_SIZE_MEM_KECCAK 25
 
 // Remove static for dudect test
 #if defined(ML_DSA_DUDECT_TEST)
