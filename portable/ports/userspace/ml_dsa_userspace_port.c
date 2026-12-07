@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
 // Copyright (c) 2026 K.S.Zavertailo
 #include "ml_dsa_userspace_port.h"
+#include "ml_dsa_core_header.h"
 
 // Functions for allocations
 void *ml_dsa_alloc(size_t size_alloc) { return malloc(size_alloc); }

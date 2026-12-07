@@ -1,0 +1,9 @@
+config ML_DSA_KSTZV
+	tristate "ML_DSA_KSTZV (FIPS 204) support"
+	help
+	  Portable ISO C11 implementation of the ML_DSA_KSTZV digital sign (FIPS 204).
+
+	  This implementation provides reusable verify pools intended
+	  for constrained and embedded environments.
+
+	  If unsure, say N.
