@@ -27,4 +27,4 @@ typedef atomic_t ml_dsa_atomic_t;
 
 // ^>^^>^^^>^^^^>^^^^^>^^^^^^>^^^^^^^>^^^^^^^^>^^^^^^^^^>^^^^^^^^^^>^^^^^^^^^^^>^^^^^^^^^^^^>^^^^^^^^^^^^^
 
-#endif // ML_KEM_LINUX_KERNEL_PORT_H
+#endif // ML_DSA_LINUX_KERNEL_PORT_H
