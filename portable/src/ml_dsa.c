@@ -916,6 +916,23 @@ STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
     return buffer_ctr;
 }
 
+// For export in Linux kernel
+#ifdef LINUX_KERNEL
+
+#include <linux/export.h>
+
+EXPORT_SYMBOL_GPL(ml_dsa_create_keys);
+EXPORT_SYMBOL_GPL(ml_dsa_create_keys_object_from_imported_sk);
+EXPORT_SYMBOL_GPL(ml_dsa_destroy_struct_keys);
+EXPORT_SYMBOL_GPL(ml_dsa_sign);
+EXPORT_SYMBOL_GPL(ml_dsa_verify);
+EXPORT_SYMBOL_GPL(ml_dsa_get_pk);
+EXPORT_SYMBOL_GPL(ml_dsa_get_sk);
+EXPORT_SYMBOL_GPL(ml_dsa_alloc_verify_pool);
+EXPORT_SYMBOL_GPL(destructor_verify_pool);
+
+#endif
+
 #if defined(TEST_IN)
 
 static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len)
