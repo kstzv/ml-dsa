@@ -799,52 +799,20 @@ STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
 	
 STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops)
 {
-	size_t one_coef_ctr = 0;
-	size_t buffer_ctr = 0;
-	s32 temp;
-	while(one_coef_ctr < ML_DSA_N * lng_loops)
-	{
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] = (u8)temp;
-		one_coef_ctr++;
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 3);
-		one_coef_ctr++;
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 6);
-		one_coef_ctr++;
-		
-		buffer_ctr++;
-		buffer[buffer_ctr] = (u8)(temp >> 2);
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 1);
-		one_coef_ctr++;
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 4);
-		one_coef_ctr++;
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 7);
-		one_coef_ctr++;
-		
-		buffer_ctr++;
-		buffer[buffer_ctr] = (u8)(temp >> 1);
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 2);
-		one_coef_ctr++;
-		
-		temp = 2 - s[one_coef_ctr];
-		buffer[buffer_ctr] |= (u8)(temp << 5);
-		one_coef_ctr++;
-		buffer_ctr++;
-	}
-	
-	return buffer_ctr;
+    size_t buffer_ctr = 0;
+
+    for(size_t i = 0; i < ML_DSA_N * lng_loops; i += 8)
+    {
+        u32 t = 0;
+
+        for(size_t j = 0; j < 8; j++) { t |= (u32)(2 - s[i + j]) << (3 * j); }
+
+        buffer[buffer_ctr++] = (u8)t;
+        buffer[buffer_ctr++] = (u8)(t >> 8);
+        buffer[buffer_ctr++] = (u8)(t >> 16);
+    }
+
+    return buffer_ctr;
 }
 
 STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
