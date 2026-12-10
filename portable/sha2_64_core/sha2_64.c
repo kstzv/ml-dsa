@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 #include "sha2_64.h"
 
 static const u64 sha384_iv[8] = {

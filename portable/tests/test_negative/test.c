@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
 // Copyright (c) 2026 K.S.Zavertailo
+
 #include <stdio.h>
 #include "ml_dsa_userspace_port.h"
 #include "ml_dsa.h"
 
+// The general const for this test
 #define NUMB_LOOPS 		1000
 #define TRUE_SIZE_PK    ML_DSA_44_SIZE_PK
 #define TRUE_SIZE_SK    ML_DSA_44_SIZE_SK
@@ -27,6 +29,7 @@ int test_ver(size_t wrong_param, u8 wrong_prehash_det);
 
 int main()
 {
+	// Create correct sign and keys
 	struct ml_dsa_keys *ctx = ml_dsa_create_keys(true_level, NULL);
 	if(!ctx) { printf("Err in inplementation - ml_dsa_create_keys()\n"); return -1; }
 	
@@ -52,6 +55,7 @@ int main()
 	size_t sign_conter = 0;
 	size_t ver_conter = 0;
 	
+	// The main loop for random negative test on everyine iteration
 	while(i < NUMB_LOOPS)
 	{
 		int ret = test_create_keys(wrong_level);
@@ -98,6 +102,7 @@ int main()
 	return 0;
 }
 
+// Negative test for API func create keys
 int test_create_keys(u8 i)
 {
 	if(i == 44 || i == 65 || i == 87) { return 1; }
@@ -107,6 +112,7 @@ int test_create_keys(u8 i)
 	else { ml_dsa_destroy_struct_keys(ctx); return -1; }
 }
 
+// Negative test for API func import keys
 int test_create_keys_imp(size_t size_buffer, u8 level)
 {
 	if(size_buffer == TRUE_SIZE_SK && (level == true_level)) { return 1; }
@@ -128,6 +134,7 @@ int test_create_keys_imp(size_t size_buffer, u8 level)
 	return 0;
 }
 
+// Negative test for API func get public keys
 int test_get_pk(size_t size_buffer, struct ml_dsa_keys *ctx, u8 true_level)
 {
 	(void)true_level;
@@ -147,6 +154,7 @@ int test_get_pk(size_t size_buffer, struct ml_dsa_keys *ctx, u8 true_level)
 	return 0;
 }
 
+// Negative test for API func get private keys
 int test_get_sk(size_t size_buffer, struct ml_dsa_keys *ctx, u8 true_level)
 {
 	(void)true_level;
@@ -166,7 +174,7 @@ int test_get_sk(size_t size_buffer, struct ml_dsa_keys *ctx, u8 true_level)
 	return 0;
 }
 	
-	
+// Negative test for API func create pool for verifies
 int test_alloc_pool_ver(u8 level, size_t number_slots, size_t size_pk, struct ml_dsa_keys *keys)
 {
 	(void)keys;
@@ -190,6 +198,7 @@ int test_alloc_pool_ver(u8 level, size_t number_slots, size_t size_pk, struct ml
 	return 0;
 }
 
+// Negative test for API func signature
 int test_sign(size_t wrong_param, struct ml_dsa_keys *keys, u8 wrong_prehash_det)
 {
 	if(wrong_param == TRUE_SIZE_SIGN || wrong_param <= ML_DSA_SIZE_MAX_CONTEXT || wrong_prehash_det < 15) { return 1; }
@@ -220,6 +229,7 @@ int test_sign(size_t wrong_param, struct ml_dsa_keys *keys, u8 wrong_prehash_det
 	return 0;
 }
 
+// Negative test for API func veryfication
 int test_ver(size_t wrong_param, u8 wrong_prehash_det)
 {
 	if(wrong_param == TRUE_SIZE_PK || wrong_param == TRUE_SIZE_SIGN || wrong_param <= ML_DSA_SIZE_MAX_CONTEXT || wrong_prehash_det < 15) { return 1; }

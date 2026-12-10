@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
 // Copyright (c) 2026 K.S.Zavertailo
+
 #include <stdio.h>
 #include "ml_dsa_userspace_port.h"
 #include "ml_dsa.h"
@@ -27,7 +28,7 @@ int main()
     json_t *expected = json_load_file("expectedResults.json", 0, &error);
     if (!expected) { json_decref(prompt); return -1; }
     
-    // Масиви груп обох файлів
+    // Group arrays of both files
     json_t *groups = json_object_get(prompt, "testGroups");
     json_t *expected_groups = json_object_get(expected, "testGroups");
     
@@ -35,11 +36,11 @@ int main()
     
     for (size_t i = 0; i < group_count; i++) 
     {
-		// Поточна група в кожному файлі
+		// Current group in each file
         json_t *group = json_array_get(groups, i);
         json_t *expected_group = json_array_get(expected_groups, i);
         
-        // Поля поточної групи
+        // Fields of the current group
         json_int_t tgId = json_integer_value(json_object_get(group, "tgId"));
         
         const char *parameterSet = json_string_value(json_object_get(group, "parameterSet"));
@@ -56,7 +57,7 @@ int main()
         len_mes = 0;
         len_context = 0;
         
-        // Масиви тестів поточної групи
+        // Test arrays of the current group
         json_t *tests = json_object_get(group, "tests");
         json_t *expected_tests = json_object_get(expected_group, "tests");
         
@@ -64,11 +65,11 @@ int main()
         
         for (size_t j = 0; j < test_count; j++) 
         {
-			// Поточний тест в обох файлах
+			// Current test in both files
             json_t *test = json_array_get(tests, j);
             json_t *expected_test = json_array_get(expected_tests, j);
             
-            // Ідентифікатори тесту
+            // ІD test
             json_int_t tcId = json_integer_value(json_object_get(test, "tcId"));
             
             const char *pk = json_string_value(json_object_get(test, "pk"));
@@ -118,7 +119,7 @@ int main()
 			else if(ret == 0 && ver_res) { printf("\nDone.... In %zu vector in %zu block, in ML-DSA-%u level sequrity is identical with vector NIST....", j, i, level); }
 			else { printf("\nWrong! In %zu vector in %zu block, in ML-DSA-%u level sequrity!", i, j, level); }
 			
-			// Тут усі дані поточного вектора доступні.
+			// All data of the current vector are available here
             printf("tgId = %lld, tcId = %lld\n", (long long)tgId, (long long)tcId);
 		}
 	}

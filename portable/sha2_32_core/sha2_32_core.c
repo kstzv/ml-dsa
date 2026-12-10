@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 #include "sha2_32.h"
 
 static const u32 sha2_32_k[64] = {
@@ -66,10 +68,10 @@ void sha2_32_compress(u32 state[8], const u8 block[64], u32 schedule[16])
     u32 a = state[0], b = state[1], c = state[2], d = state[3];
     u32 e = state[4], f = state[5], g = state[6], h = state[7];
 
-    /* Read the 512-bit block as sixteen big-endian 32-bit words. */
+    // Read the 512-bit block as sixteen big-endian 32-bit words
     for (unsigned t = 0; t < 16; ++t) { schedule[t] = load_be32(block + 4u * t); }
 
-    /* Compute W[t] on demand using a 16-word ring buffer. */
+    // Compute W[t] on demand using a 16-word ring buffer
     for (unsigned t = 0; t < 64; ++t) {
         u32 wt;
         if (t < 16) {
@@ -97,7 +99,7 @@ void sha2_32_compress(u32 state[8], const u8 block[64], u32 schedule[16])
         a = t1 + t2;
     }
 
-    /* Feed-forward: update the chaining state modulo 2^32. */
+    // Feed-forward: update the chaining state modulo 2^32
     state[0] += a;
     state[1] += b;
     state[2] += c;

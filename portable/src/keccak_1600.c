@@ -1,4 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 #include "shake.h"
+
+// Standard implementation of the Keccak-1600 algorithm
+// It is the core for the SHA-3 family
 
 static const u64 keccak_rc[24] = {
     0x0000000000000001ULL,
@@ -234,7 +240,4 @@ static inline void keccak_chi(u64 s[25])
     s[24] = a4 ^ ((~a0) & a1);
 }
 
-static inline void keccak_iota(u64 s[25], unsigned round)
-{
-    s[0] ^= keccak_rc[round];
-}		
+static inline void keccak_iota(u64 s[25], unsigned round) { s[0] ^= keccak_rc[round]; }		

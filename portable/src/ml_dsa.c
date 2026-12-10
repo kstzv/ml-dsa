@@ -1,39 +1,43 @@
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
+// ML-DSA public API and key serialization
+
 #include "ml_dsa_core_header.h"
 
-// Перевірити - на витоки функції пакування та розпакування 
-
+// Public API declarations.
 struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy);
 struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, size_t size_buffer, u8 level);
 void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx);
-
 int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 *sig, size_t sig_len, u8 prehash, u8 deterministic, ml_dsa_entropy_fn entropy);
 int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, const u8 *sig, size_t sig_len, u8 prehash);
-
 int ml_dsa_get_pk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer);
-int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer); // ct rew
-
+int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer); // CT review.
 struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots, u8 *pk, size_t size_pk);
 void destructor_verify_pool(struct ml_dsa_verify_ctx *ctx);
 
+// Internal helper declarations.
 STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k);
 STATIC_INLINE size_t pack_t0(const s32 *t0, u8 *buffer, u8 k);
-STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops); // ct test
-STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops); // ct test
-STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops); // ct test
-STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops); // ct test
+STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops); // CT test.
+STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops); // CT test.
+STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops); // CT test.
+STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops); // CT test.
+STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx); // CT review.
+STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer); // CT review.
 
-STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx); // ct rew
-STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer); // ct rew
-
+// Message representative for internal NIST KATs.
 #if defined(TEST_IN)
 STATIC void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
 #endif
 
+// Allocate a signing context and generate a key pair.
 struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
 {
 	enum ml_dsa_level_k k;
 	enum ml_dsa_level_l l;
 	int ret;
+	// Resolve the parameter set from the level selector.
 	if(level == 4 || level == 44)
 	{
 		k = ML_DSA_44_K; 
@@ -52,12 +56,14 @@ struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
 	ctx = ml_dsa_alloc_struct_keys(k, l);
 	if(!ctx) { ret = ML_DSA_ENOMEM; goto err_1; }
 	
+	// Expand fresh entropy into rho, K, s1 and s2.
 	ret = get_rho_K_s1_s2(ctx, entropy, 0, NULL, 0);
 	if(ret != 0) { goto err_2; }
 
 	ret = get_ctx_keys_from_seed(ctx);
 	if(ret != 0) {  goto err_2; }
 	
+	// Clear temporary polynomial storage; retain the expanded matrix if enabled.
 	ml_dsa_memzero(ctx->workspace->temp_vector_buffer, (ctx->l + 2 * ctx->k + 1) * ML_DSA_N * sizeof(s32));
 	
 	return ctx;
@@ -68,7 +74,7 @@ struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
 		return err_create_keys(-ret);
 }
 
-// Key destructor, secret reset, and memory cleanup
+// Wipe secret material and release the signing context.
 void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx)
 {
 	if(!ctx) { return; }
@@ -93,7 +99,7 @@ void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx)
 		size_s32 += ctx->k * ML_DSA_N * sizeof(s32); 		 
 		size_s32 += ctx->l * ML_DSA_N * sizeof(s32); 		 
 		size_s32 += ML_DSA_N * sizeof(s32);
-		// A buffer for the full matrix is ​​not encrypted, in principle, since the matrix is ​​not a secret 		
+		// The optional expanded matrix A is public and need not be wiped.
 		ml_dsa_memzero(ctx->workspace->temp_vector_buffer, size_s32);
 		ml_dsa_free(ctx->workspace->temp_vector_buffer);
 	}
@@ -120,9 +126,19 @@ void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx)
 	 ml_dsa_free(ctx); 
 }
 
-	
+// Generate a signature using the reusable signing workspace.
 int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 *sig, size_t sig_len, u8 prehash, u8 deterministic, ml_dsa_entropy_fn entropy)
 {
+	// If SHA-2 is not copied, but is specified in the function as the hash for the message, this is an error
+	#if !defined(SHA2_32)
+	if (prehash == 7 || prehash == 8) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
+	#endif
+
+	#if !defined(SHA2_64)
+	if (prehash >= 9 && prehash <= 12) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
+	#endif
+	
+	// Validate arguments and output buffer capacity.
 	if(!ctx || !ctx->workspace || !ctx->workspace->shake) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
 	else if((!msg && msg_len) || !sig) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
 	else if(context_len > ML_DSA_SIZE_MAX_CONTEXT) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
@@ -135,17 +151,23 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 	
 	int ret = 0;
 	
-	// Create mu
+	// Compute the message representative mu.
 	#if defined(TEST_IN)
 	if(external_mu) { memcpy(ctx->workspace->mu, test_mu, ML_DSA_64_BYTES); }
 	else { get_mu_internal(ctx->workspace->shake, ctx->workspace->mu, ctx->tr, msg, msg_len); }
 	#else
 	get_mu(ctx->workspace->shake, ctx->workspace->mu, ctx->tr, msg, msg_len, context, context_len, prehash);
 	#endif
+	// Derive rho_double_prime from K, rnd and mu.
 	ret = get_rho_double_prime(ctx, deterministic, entropy);
-	if(ret != 0) { return err_ml_dsa_sign(-ret); }
+	if(ret != 0) 
+	{ 
+		ml_dsa_wipper_sign_struct(ctx->workspace, ctx->k, ctx->l); 
+	    return err_ml_dsa_sign(-ret); 
+	}
 	
-	
+	// Rejection sampling (FIPS 204, Algorithm 7).
+	// 814: minimum allowable signing iteration limit (FIPS 204, Appendix C, Table 3)
 	u32 kappa = 0;
 	u16 counter = 0;
 	u16 size_z;
@@ -153,31 +175,38 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 	else { size_z = ctx->l * ML_DSA_65_87_POLYZ_PACKED_BYTES; }
 	while(counter <= 814)
 	{
-		// Get vector y
+		// Expand the ephemeral mask y and preserve it in coefficient form.
 		ml_dsa_expand_mask(ctx, kappa);
 		memcpy(ctx->workspace->temp_vector_buffer, ctx->workspace->vect_y, sizeof(s32) * ctx->l * ML_DSA_N);
 		
-		// Get vectors w and w1
+		// Compute w = A*y and extract w1 = HighBits(w).
 		for(size_t i = 0; i < ctx->l; i++) { ml_dsa_ntt(ctx->workspace->temp_vector_buffer + i * ML_DSA_N); }
 		#if ML_DSA_FULL_MATRIX_BUFFER_SIGN
 		ret = mult_matrix(NULL, ctx->workspace->temp_vector_buffer, ctx->workspace->vect_w, NULL, NULL, ctx->k, ctx->l, ctx->workspace->full_matrix_buffer_sing);
-		if(ret != 0) {  return err_ml_dsa_sign(-ret); }
+		if(ret != 0) 
+		{ 
+			ml_dsa_wipper_sign_struct(ctx->workspace, ctx->k, ctx->l);
+			return err_ml_dsa_sign(-ret); 
+		}
 		#elif ML_DSA_FULL_MATRIX_BUFFER_SIGN == 0
 		ret = mult_matrix(ctx->rho, ctx->workspace->temp_vector_buffer, ctx->workspace->vect_w, ctx->workspace->shake, ctx->workspace->scratch_buffer, ctx->k, ctx->l, NULL);
-		if(ret != 0) { return err_ml_dsa_sign(-ret); }
+		if(ret != 0) 
+		{ 
+			ml_dsa_wipper_sign_struct(ctx->workspace, ctx->k, ctx->l);
+			return err_ml_dsa_sign(-ret); 
+		}
 		#endif
 		for(size_t i = 0; i < ctx->k; i++) { ml_dsa_intt(ctx->workspace->vect_w + i * ML_DSA_N); }
 		for(size_t i = 0; i < ctx->k; i++) { ml_dsa_canonicalize(ctx->workspace->vect_w + i * ML_DSA_N); }
 		ml_dsa_get_w1(ctx->workspace->vect_w, ctx->workspace->temp_vector_buffer, NULL, ctx->k);
 		
-		// Get polynomial c
+		// Hash mu and encoded w1 to obtain c_tilde; sample c and transform it.
 		u8 c[ML_DSA_64_BYTES];
 		ml_dsa_get_c(ctx, c);
 		ml_dsa_get_poly_c(ctx->workspace->poly_c, c, ctx->workspace->shake, ctx->k);
 		ml_dsa_ntt(ctx->workspace->poly_c);
 		
-		// Get z
-		// Обов'язково перевірити, чи не треба занулювати певні поля робочих структур для початку нової спроби
+		// Compute and check z, r0 and h; retry with a fresh mask on rejection.
 		if(ml_dsa_get_z(ctx, sig + ctx->c_tilde_bytes)) { kappa += ctx->l; counter++; ml_dsa_memzero(c, ML_DSA_64_BYTES); continue; } 
 		if(ml_dsa_get_r0(ctx)) { kappa += ctx->l; counter++; ml_dsa_memzero(c, ML_DSA_64_BYTES); continue; }
 		if(ml_dsa_get_h(ctx, sig + ctx->c_tilde_bytes + size_z)) { kappa += ctx->l; counter++; ml_dsa_memzero(c, ML_DSA_64_BYTES); continue; }
@@ -186,9 +215,11 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 		break;
 	}
 	
+	ml_dsa_wipper_sign_struct(ctx->workspace, ctx->k, ctx->l); 
+	
+	// Clear temporary signing data and output on retry exhaustion.
 	if(counter > 814) 
 	{ 
-		ml_dsa_wipper_sign_struct(ctx->workspace, ctx->k, ctx->l); 
 		ml_dsa_memzero(sig, sig_len);
 		return err_ml_dsa_sign(-ML_DSA_EAGAIN); 
 	}
@@ -196,14 +227,26 @@ int ml_dsa_sign(struct ml_dsa_keys *ctx, const u8 *msg, size_t msg_len, const u8
 	return 0;
 }
 
+// Verify a signature using a pooled or temporary workspace.
 int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, const u8 *sig, size_t sig_len, u8 prehash)
 {
+	// If SHA-2 is not copied, but is specified in the function as the hash for the message, this is an error
+	#if !defined(SHA2_32)
+	if (prehash == 7 || prehash == 8) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
+	#endif
+
+	#if !defined(SHA2_64)
+	if (prehash >= 9 && prehash <= 12) { return err_ml_dsa_sign(-ML_DSA_EINVAL); }
+	#endif
+	
+	// Validate message, context and signature arguments.
 	if((!msg && msg_len) || (!context && context_len) || !sig || context_len > ML_DSA_SIZE_MAX_CONTEXT || prehash > 12) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	
 	if(sig_len != ML_DSA_44_SIZE_SIG && sig_len != ML_DSA_65_SIZE_SIG && sig_len != ML_DSA_87_SIZE_SIG) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	
 	enum ml_dsa_level_k k;
 	enum ml_dsa_level_l l;
+	// Resolve the parameter set from supplied lengths or the fixed public key.
 	if((!ctx && pk && pk_len != 0) || (ctx && !ctx->fixed_pk && pk && pk_len !=0))
 	{
 		if(pk_len == ML_DSA_44_SIZE_PK && sig_len == ML_DSA_44_SIZE_SIG)
@@ -230,14 +273,14 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 		
 	}else { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	
-	// Validate verification pool
+	// Validate verification pool parameters.
 	if(ctx)
 	{
 		if(ctx->size_pool == 0 || !ctx->work) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 		if(ctx->work[0].k != k || ctx->work[0].l != l) { return err_ml_dsa_verify(-ML_DSA_EINVAL); }
 	}
 	
-	// Initialize local verification state
+	// Allocate a temporary workspace or acquire an available pool slot.
 	struct ml_dsa_verify_workspace *inside_ctx = NULL;
 	bool fixed_pk = 0;
 
@@ -260,10 +303,12 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 
     if(!inside_ctx) { return err_ml_dsa_verify(-ML_DSA_EAGAIN); }
 		
+	// Decode c_tilde and z, then transform z to the NTT domain.
 	int ret = ml_dsa_unpack_c_z(inside_ctx, sig);
 	if(ret != 0) { goto err; }
 	for(size_t i = 0; i < l; i++) { ml_dsa_ntt(inside_ctx->temp_vector_1 + i * ML_DSA_N); }
 	
+	// Compute tr only when it is not cached by the pool.
 	if(!fixed_pk) 
 	{ 
 		shake_ctx_zero(inside_ctx->shake);
@@ -271,7 +316,7 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 		shake256(inside_ctx->shake);
 	}
 	
-	#if defined(TEST_IN)
+	#if defined(TEST_IN) // Internal NIST KATs.
 	
 	if(external_mu) { memcpy(inside_ctx->mu, test_mu, ML_DSA_64_BYTES); }
 	else { get_mu_internal(inside_ctx->shake, inside_ctx->mu, inside_ctx->tr, test_mes_prime, msg_len); }
@@ -282,6 +327,7 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 	
 	#endif
 	
+	// Compute A*z using the expanded matrix or its seed.
 	#if ML_DSA_FULL_MATRIX_BUFFER
 
 	if(fixed_pk)
@@ -305,9 +351,11 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 
 	#endif
 	
+	// Sample the challenge polynomial c and transform it.
 	ml_dsa_get_poly_c(inside_ctx->poly_c, inside_ctx->c_tilde, inside_ctx->shake, inside_ctx->k);
 	ml_dsa_ntt(inside_ctx->poly_c);
 	
+	// Compute A*z - c*t1*2^d in the NTT domain.
 	if(!fixed_pk)
 	{
 		ml_dsa_unpack_pk(inside_ctx->temp_vector_1, pk, inside_ctx->k);
@@ -334,7 +382,8 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 		}
 	}
 	
-	for(size_t i = 0; i < inside_ctx->k; i++) { ml_dsa_intt(inside_ctx->temp_vector_2 + i * ML_DSA_N); } // get 𝐰Approx
+	for(size_t i = 0; i < inside_ctx->k; i++) { ml_dsa_intt(inside_ctx->temp_vector_2 + i * ML_DSA_N); } // Return w_approx to the coefficient domain.
+	// Decode hints and reconstruct the high bits of w_approx.
 	ret = ml_dsa_unpack_h(inside_ctx, sig);
 	if(ret != 0) { goto err; }
 	for(size_t i = 0; i < ML_DSA_N * inside_ctx->k; i++) { inside_ctx->temp_vector_2[i] = ml_dsa_freeze(inside_ctx->temp_vector_2[i]); }
@@ -342,9 +391,10 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 	ret = ml_dsa_pack_w1(inside_ctx);
 	if(ret != 0) { goto err; }
 	
-	// Тут слід буде продумати вихід та позначення 0 чи 1 в ситуації коли був отримано результат збігу чи ні
+	// Recompute c_tilde and compare it with the received challenge.
 	ret = ml_dsa_get_c_prime(inside_ctx);
 		
+	// Release the workspace on both success and failure.
 	err:
 		if(!ctx) { destructor_verify_works_struct(inside_ctx, 1); }
 		else { ml_dsa_release_slot(&inside_ctx->is_free); }
@@ -352,13 +402,14 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 		return err_ml_dsa_verify(ret);
 }
 	
-// Створення пулу верифікацій
+// Allocate a reusable verification pool with an optional fixed public key.
 struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots, u8 *pk, size_t size_pk)
 {
 	enum ml_dsa_level_k k;
 	enum ml_dsa_level_l l;
 	int ret = 0;
 	
+	// Validate the parameter set, public key length and slot count.
 	if(level == 44 || level == 4) { k = ML_DSA_44_K; l = ML_DSA_44_L; }
 	else if(level == 65 || level == 6) { k = ML_DSA_65_K; l = ML_DSA_65_L; }
 	else if(level == 87 || level == 8) { k = ML_DSA_87_K; l = ML_DSA_87_L; }
@@ -370,10 +421,12 @@ struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots
 	
 	if(number_slots == 0 || number_slots > MAX_NUMBER_SLOTS) { return err_ml_dsa_alloc_verify_pool(-ML_DSA_EINVAL); }
 	
+	// Allocate per-slot workspaces.
 	struct ml_dsa_verify_workspace *ctx;
 	ctx = ml_dsa_alloc_verify_works_struct(k, l, number_slots); 
 	if(!ctx) { return err_ml_dsa_alloc_verify_pool(-ML_DSA_ENOMEM); }
 	
+	// Allocate and initialize the pool descriptor.
 	struct ml_dsa_verify_ctx *pool_ctx;
 	pool_ctx = ml_dsa_alloc(sizeof(struct ml_dsa_verify_ctx));
 	if(!pool_ctx) { ret = ML_DSA_ENOMEM; goto err_1; }
@@ -382,29 +435,35 @@ struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots
 	pool_ctx->work = ctx;
 	pool_ctx->size_pool = number_slots;
 	
+	// Precompute public data shared by all fixed-key verifications.
 	if(pk)
 	{
+		// Validate the fixed public key length.
 		if(k == ML_DSA_44_K && size_pk != ML_DSA_44_SIZE_PK) { ret = ML_DSA_EINVAL; goto err_2; }
 		if(k == ML_DSA_65_K && size_pk != ML_DSA_65_SIZE_PK) { ret = ML_DSA_EINVAL; goto err_2; }
 		if(k == ML_DSA_87_K && size_pk != ML_DSA_87_SIZE_PK) { ret = ML_DSA_EINVAL; goto err_2; }
 		
+		// Size the shared buffer for t1 and the optional expanded matrix.
 		size_t size_mem_alloc = k * ML_DSA_N * sizeof(s32);
 		#if ML_DSA_FULL_MATRIX_BUFFER
 		size_mem_alloc += k * l * ML_DSA_N * sizeof(s32);
 		#endif
 		
+		// Decode t1*2^d and store it in the NTT domain.
 		pool_ctx->t1 = ml_dsa_alloc(size_mem_alloc);
 		if(!pool_ctx->t1) { ret = ML_DSA_ENOMEM; goto err_2; }
 		ml_dsa_unpack_pk(pool_ctx->t1, pk, k);
 		for(size_t i = 0; i < k; i++) { ml_dsa_ntt(pool_ctx->t1 + i * ML_DSA_N); }
 		
+		// Cache the expanded matrix or copy rho into each slot.
 		#if ML_DSA_FULL_MATRIX_BUFFER
 		pool_ctx->matrix_buffer = pool_ctx->t1 + k * ML_DSA_N;
 		get_full_matrix(pk, k, l, pool_ctx->work->shake, pool_ctx->matrix_buffer, pool_ctx->work->scratch_buffer);
-		#else
+		#else // Seed-based matrix expansion.
 		for(size_t i = 0; i < number_slots; i++) { memcpy(pool_ctx->work[i].rho, pk, ML_DSA_32_BYTES); }
 		#endif
 		
+		// Compute tr = H(pk) and distribute it to all slots.
 		shake_ctx_zero(pool_ctx->work->shake);
 		shake_ctx_init(pool_ctx->work->shake, pool_ctx->work->tr, ML_DSA_64_BYTES, pk, size_pk);
 		shake256(pool_ctx->work->shake);
@@ -415,6 +474,7 @@ struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots
 		pool_ctx->fixed_pk = 1;
 	}else { pool_ctx->t1 = NULL; pool_ctx->fixed_pk = 0; }
 	
+	// Mark all slots available before publishing the pool.
 	for(size_t i = 0; i < number_slots; i++) { ml_dsa_atomic_init_slot(&pool_ctx->work[i].is_free); }
 	
 	return pool_ctx;
@@ -426,24 +486,22 @@ struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots
 		return err_ml_dsa_alloc_verify_pool(-ret);
 }
 
-// Знищення пулу верифікацій - може приберу другйи параметр і очищення матриці залежатиме від значення вказівника t1 в структурі
+// Release the verification pool and its shared public data.
 void destructor_verify_pool(struct ml_dsa_verify_ctx *ctx)
 {
 	if(!ctx) { return; }
 	
-	if(ctx->work)
-	{
-		destructor_verify_works_struct(ctx->work, ctx->size_pool);
-	}
+	if(ctx->work) { destructor_verify_works_struct(ctx->work, ctx->size_pool); }
 	
 	if(ctx->t1) { ml_dsa_free(ctx->t1); }
 	
 	ml_dsa_free(ctx);
 }
 
-// Отримання закритого ключa (works with secrets or data dependent on a secret)
+// Export the secret key in FIPS 204 encoding.
 int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 {
+	// Validate the context and destination buffer.
 	if(!ctx || !ctx->workspace || !buffer) { return err_ml_dsa_get_sk(-ML_DSA_EINVAL); }
 	
 	if(!ctx->s1 || !ctx->s2 || !ctx->t0 || !ctx->workspace->vect_y || !ctx->workspace->vect_w || !ctx->workspace->temp_vector_buffer)
@@ -461,6 +519,7 @@ int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 	
 	if(k != ctx->k || l !=ctx->l) { return err_ml_dsa_get_sk(-ML_DSA_EINVAL); }
 	
+	// Serialize rho, K and tr in standard order.
 	size_t buffer_counter = 0;
 	memcpy(buffer, ctx->rho, ML_DSA_32_BYTES);
 	buffer_counter += ML_DSA_32_BYTES;
@@ -471,10 +530,12 @@ int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 	memcpy(buffer + buffer_counter, ctx->tr, ML_DSA_64_BYTES);
 	buffer_counter += ML_DSA_64_BYTES;
 	
+	// Copy NTT-domain secrets to scratch storage without modifying the key.
 	memcpy(ctx->workspace->vect_y, ctx->s1, ML_DSA_N * ctx->l * sizeof(s32));
 	memcpy(ctx->workspace->vect_w, ctx->s2, ML_DSA_N * ctx->k * sizeof(s32));
 	memcpy(ctx->workspace->temp_vector_buffer, ctx->t0, ML_DSA_N * ctx->k * sizeof(s32));
 	
+	// Invert the NTT and remove the Montgomery scaling.
 	for (size_t i = 0; i < l; i++) 
 	{ 
 		ml_dsa_intt(ctx->workspace->vect_y + i * ML_DSA_N);  
@@ -495,6 +556,7 @@ int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 		}
 	}
 	
+	// Encode the secret vectors using the parameter-set-specific bit widths.
 	if(eta == 2)
 	{
 		buffer_counter += pack_s1_and_s2_44_87(ctx->workspace->vect_y, buffer + buffer_counter, (u8)l);
@@ -507,6 +569,7 @@ int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 	
 	buffer_counter += pack_t0(ctx->workspace->temp_vector_buffer, buffer + buffer_counter, (u8)k);
 	
+	// Wipe temporary secret polynomial data.
 	ml_dsa_memzero(ctx->workspace->temp_vector_buffer,(2 * k + l) * ML_DSA_N * sizeof(s32));
 		
 	if(buffer_counter != size_buffer) 
@@ -518,7 +581,7 @@ int ml_dsa_get_sk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 	return (int)buffer_counter;
 }
 
-// Отримання відкритого ключа
+// Export the encoded public key.
 int ml_dsa_get_pk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 {
 	if(!ctx || !buffer) { return err_ml_dsa_get_pk(-ML_DSA_EINVAL); }
@@ -537,8 +600,7 @@ int ml_dsa_get_pk(struct ml_dsa_keys *ctx, u8 *buffer, size_t size_buffer)
 }
 	
 	
-//---------------------------------------------------------------------------------------------------------------------------------
-// Створення контексту на основі закритого ключа-повідомлення згідно стандарту (works with secrets or data dependent on a secret)
+// Initialize a signing context from a seed or encoded secret key.
 struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, size_t size_buffer, u8 level)
 {
 	if(!sk_buffer) { return err_ml_dsa_create_keys_object_from_imported_sk(-ML_DSA_EINVAL); }
@@ -576,6 +638,7 @@ struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, si
 	ctx = ml_dsa_alloc_struct_keys(k, l);
 	if(!ctx) { return err_ml_dsa_create_keys_object_from_imported_sk(-ML_DSA_ENOMEM); }
 	
+	// Expand a seed or decode and validate a serialized secret key.
 	if(size_buffer == ML_DSA_32_BYTES)
 	{
 		ret = get_rho_K_s1_s2(ctx, NULL, 1, sk_buffer, ML_DSA_32_BYTES);
@@ -597,8 +660,8 @@ struct ml_dsa_keys *ml_dsa_create_keys_object_from_imported_sk(u8 *sk_buffer, si
 		return err_ml_dsa_create_keys_object_from_imported_sk(-ret);
 }
 
-//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+// Decode an expanded secret key and check consistency of reconstructed public data.
 STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 {
 	if(!ctx || !ctx->workspace || !sk_buffer) { return ML_DSA_EINVAL; }
@@ -613,6 +676,7 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 	
 	size_t buffer_counter = 0;
 	
+	// Read the seed and hash fields from the encoded secret key.
 	memcpy(ctx->rho, sk_buffer, ML_DSA_32_BYTES);
 	buffer_counter += ML_DSA_32_BYTES;
 	
@@ -622,7 +686,7 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 	memcpy(ctx->tr, sk_buffer + buffer_counter, ML_DSA_64_BYTES);
 	buffer_counter += ML_DSA_64_BYTES;
 	
-	// The magic value 128 and 96 it is number bytes for one coefficient in bytes stream
+	// Decode s1 and s2: 96 bytes per polynomial for eta = 2, 128 for eta = 4.
 	size_t temp_val = 0;
 	if(ctx->k == ML_DSA_44_K || ctx->k == ML_DSA_87_K)
 	{
@@ -651,7 +715,7 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 	else if(ctx->k == ML_DSA_87_K) { if(buffer_counter != ML_DSA_87_SIZE_SK) { return ML_DSA_EINVAL; } }
 	else { return ML_DSA_EINVAL; }
 	
-	// Копіювання перших поліномів в vect_y та останнтього(якщо не 44 рівень) в поліном poly_c - з метою збереження розпакованого t0
+	// Preserve imported t0 in NTT form across key reconstruction.
 	for (size_t i = 0; i < ctx->k; i++)  { ml_dsa_ntt(ctx->t0 + i * ML_DSA_N); }
 	memcpy(ctx->workspace->vect_y, ctx->t0, ctx->l * ML_DSA_N * sizeof(s32));
 	if(ctx->k != ML_DSA_44_K)
@@ -659,8 +723,10 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 		memcpy(ctx->workspace->poly_c, ctx->t0 + ctx->l * ML_DSA_N, ML_DSA_N * sizeof(s32));
 	}
 	
+	// Reconstruct t0, the public key and tr from the decoded secrets.
 	if(get_ctx_keys_from_seed(ctx)) { return ML_DSA_EINVAL; }
 	
+	// Compare reconstructed t0 and tr with the imported values.
 	bool val = 1;
 	size_t i = 0;
 	while(i < ML_DSA_N * ctx->l)
@@ -686,12 +752,13 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer)
 	return 0;
 }
 
+// Derive the public key and prepare secret vectors for signing.
 STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 {
 	if(!ctx) { return ML_DSA_EINVAL; }
 	int ret = 0;
 	
-	// Here should be copy s1 before NTT(it is can do in vect_y - temp)
+	// Transform s1 in place for matrix multiplication and subsequent signing.
 	for (size_t i = 0; i < ctx->l; i++) { ml_dsa_ntt(ctx->s1 + i * ML_DSA_N); }
 	
 	#if ML_DSA_FULL_MATRIX_BUFFER_SIGN
@@ -702,8 +769,10 @@ STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 	if(ret != 0) { return ret; }
 	#endif
 	
+	// Return A*s1 to the coefficient domain.
 	for (size_t i = 0; i < ctx->k; i++) { ml_dsa_intt(ctx->workspace->temp_vector_buffer + i * ML_DSA_N); }
 	
+	// Compute t = A*s1 + s2.
 	for(size_t i = 0; i < ctx->k; i++)
 	{
 		for(size_t j = 0; j < ML_DSA_N; j++)
@@ -712,13 +781,14 @@ STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 		}
 	}
 	
+	// Split t into t0 and t1, then encode and hash the public key.
 	ret = create_t0_t1(ctx, ctx->workspace->temp_vector_buffer);
 	if(ret != 0) { return ret; }
 	
 	ret = ml_dsa_create_public_data(ctx);
 	if(ret != 0) { return ret; }
 
-	// Here - create functions for format pk messege and sk messege
+	// Keep s2 and t0 in the NTT domain for signing.
 	
 	for (size_t i = 0; i < ctx->k; i++) 
 	{ 
@@ -729,8 +799,8 @@ STATIC_INLINE int get_ctx_keys_from_seed(struct ml_dsa_keys *ctx)
 	return 0;
 }
 
-//---------------------------------------------------------------------------------------------------------------------------------
 
+// Decode 3-bit secret coefficients; return zero on an invalid coefficient.
 STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
@@ -777,6 +847,7 @@ STATIC_INLINE size_t unpack_s1_and_s2_44_87(s32 *s, const u8 *buffer, u8 lng_loo
 	return buffer_ctr * (size_t)invalid;
 }
 		
+// Decode 4-bit secret coefficients; return zero on an invalid coefficient.
 STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
@@ -797,6 +868,7 @@ STATIC_INLINE size_t unpack_s1_and_s2_65(s32 *s, const u8 *buffer, u8 lng_loops)
 	return buffer_ctr * (size_t)invalid;
 }		
 	
+// Pack eight eta = 2 coefficients into three bytes.
 STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops)
 {
     size_t buffer_ctr = 0;
@@ -815,6 +887,7 @@ STATIC_INLINE size_t pack_s1_and_s2_44_87(const s32 *s, u8 *buffer, u8 lng_loops
     return buffer_ctr;
 }
 
+// Pack two eta = 4 coefficients into one byte.
 STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
 {
 	size_t one_coef_ctr = 0;
@@ -835,8 +908,8 @@ STATIC_INLINE size_t pack_s1_and_s2_65(const s32 *s, u8 *buffer, u8 lng_loops)
 	return buffer_ctr;
 }
 
-//==========================================================================================================================================================
 
+// Pack t0 using 13-bit values (2^12 - coefficient).
 STATIC_INLINE size_t pack_t0(const s32 *t0, u8 *buffer, u8 k)
 {
     size_t buffer_ctr = 0;
@@ -861,6 +934,7 @@ STATIC_INLINE size_t pack_t0(const s32 *t0, u8 *buffer, u8 k)
     return buffer_ctr;
 }
 
+// Decode 13-bit t0 values into signed coefficients.
 STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
 {
     size_t buffer_ctr = 0;
@@ -884,7 +958,7 @@ STATIC_INLINE size_t unpack_t0(s32 *t0, const u8 *buffer, u8 k)
     return buffer_ctr;
 }
 
-// For export in Linux kernel
+// Linux kernel symbol exports.
 #ifdef LINUX_KERNEL
 
 #include <linux/export.h>
@@ -903,6 +977,7 @@ EXPORT_SYMBOL_GPL(destructor_verify_pool);
 
 #if defined(TEST_IN)
 
+// Compute mu = SHAKE256(tr || M_prime, 64) for internal KATs.
 static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len)
 {
 	shake_ctx_zero(shake);

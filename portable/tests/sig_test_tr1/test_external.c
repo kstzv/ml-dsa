@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
 // Copyright (c) 2026 K.S.Zavertailo
+
 #include <stdio.h>
 #include "ml_dsa_userspace_port.h"
 #include "ml_dsa.h"
@@ -33,13 +34,7 @@ int main()
     json_t *expected = json_load_file("expectedResults.json", 0, &error);
     if (!expected) { json_decref(prompt); return -1; }
 
-    // Кореневі поля - поки закоментовані, мб пізніше знадобляться при переробці коду тесту
-    // const char *algorithm = json_string_value(json_object_get(prompt, "algorithm"));
-    // const char *mode = json_string_value(json_object_get(prompt, "mode"));
-    // const char *revision = json_string_value(json_object_get(prompt, "revision"));
-    // json_int_t vsId = json_integer_value(json_object_get(prompt, "vsId"));
-
-    // Масиви груп обох файлів
+    // Group arrays of both files
     json_t *groups = json_object_get(prompt, "testGroups");
     json_t *expected_groups = json_object_get(expected, "testGroups");
 
@@ -47,21 +42,17 @@ int main()
 
     for (size_t i = 0; i < group_count; i++) 
     {
-        // Поточна група в кожному файлі
+        // Current group in each file
         json_t *group = json_array_get(groups, i);
         json_t *expected_group = json_array_get(expected_groups, i);
 
-        // Поля поточної групи
+        // Fields of the current group
         json_int_t tgId = json_integer_value(json_object_get(group, "tgId"));
 
-        // const char *testType = json_string_value(json_object_get(group, "testType"));
         const char *parameterSet = json_string_value(json_object_get(group, "parameterSet"));
-        // const char *keyFormat = json_string_value(json_object_get(group, "keyFormat"));
         const char *signatureInterface = json_string_value(json_object_get(group, "signatureInterface"));
-        // const char *preHash = json_string_value(json_object_get(group, "preHash"));
 
         bool deterministic = json_is_true(json_object_get(group, "deterministic"));
-        // bool externalMu = json_is_true(json_object_get(group, "externalMu"));
         
         if(strstr(signatureInterface, "internal")) { continue; }
         
@@ -72,7 +63,7 @@ int main()
         else if(strstr(parameterSet, "ML-DSA-87")) { level = 87; len_sig = ML_DSA_87_SIZE_SIG; len_sk = ML_DSA_87_SIZE_SK; }
         else { json_decref(prompt); json_decref(expected); return -1; }
 
-        // Масиви тестів поточної групи
+        // Test arrays of the current group
         json_t *tests = json_object_get(group, "tests");
         json_t *expected_tests = json_object_get(expected_group, "tests");
 
@@ -80,21 +71,19 @@ int main()
 
         for (size_t j = 0; j < test_count; j++) 
         {
-            // Поточний тест в обох файлах
+            // Current test in both files
             json_t *test = json_array_get(tests, j);
             json_t *expected_test = json_array_get(expected_tests, j);
 
-            // Ідентифікатори тесту
+            // Test IDs
             json_int_t tcId = json_integer_value(json_object_get(test, "tcId"));
-            // json_int_t expected_tcId = json_integer_value(json_object_get(expected_test, "tcId"));
 
-            // Вхідні дані
+            // Input datas
             const char *message = json_string_value(json_object_get(test, "message"));
             const char *seed = json_string_value(json_object_get(test, "seed"));
             const char *sk = json_string_value(json_object_get(test, "sk"));
             const char *context = json_string_value(json_object_get(test, "context"));
             const char *hashAlg = json_string_value(json_object_get(test, "hashAlg"));
-            // const char *mu = json_string_value(json_object_get(test, "mu"));
             const char *rnd = json_string_value(json_object_get(test, "rnd"));
             
             u8 prehash;
@@ -112,7 +101,7 @@ int main()
 			else if(hashAlg && strcmp(hashAlg, "SHA2-512/256") == 0) { prehash = 12; }
 			else { prehash = 0; }
 
-            // Очікуваний результат
+            // Expected result
             const char *signature = json_string_value(json_object_get(expected_test, "signature"));
             
             int ret;
@@ -152,14 +141,14 @@ int main()
 			ret = read_hex_byte(signature, temp_buff_sig_expected, len_sig);
 			if(ret < 0 || (size_t)ret != len_sig) { json_decref(prompt); json_decref(expected); ml_dsa_destroy_struct_keys(ctx); return -1; }
 				
-			// Compare generated public key with NIST reference. Full byte-wise comparison ensures deterministic correctness.
+			// Compare generated public key with NIST reference. Full byte-wise comparison ensures deterministic correctness
 			if(memcmp(temp_buff_sig_expected, temp_buff_sig, len_sig) != 0) { printf("\nWrong! In %zu vector in %zu block, in ML-DSA-%u level sequrity!", i, j, level); }
 			else{ printf("\nDone.... In %zu vector in %zu block, in ML-DSA-%u level sequrity is identical with vector NIST....", j, i, level); }
 				
 			ml_dsa_destroy_struct_keys(ctx);
 			
 
-            // Тут усі дані поточного вектора доступні.
+            // All data of the current vector are available here
             printf("tgId = %lld, tcId = %lld\n", (long long)tgId, (long long)tcId);
 
         }

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 // Memory accounting test for ML-DSA
 #include <stdio.h>
 #include <ml_dsa.h>

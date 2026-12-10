@@ -1,22 +1,26 @@
-// A module of internal functions used in both signing and verification - ml_dsa_sign_verify_common.c
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
+// Shared ML-DSA signing and verification routines
 #include "ml_dsa_core_header.h"
 
 void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash);
 void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k);
 void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_level_k k);
 
+// Compute mu = SHAKE256(tr || M', 64) for pure or prehash ML-DSA.
 void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash)
 {
-	// buffer for first three rate (136 * 3 = 408)
+	// Buffer for three SHAKE256 rate blocks (3 * 136 bytes).
 	u8 first_rate[408]; 
 	ml_dsa_memzero(first_rate, 408);
 	
-	// copy hash pk, bytes prehash and size of contest
+	// Encode tr, the domain separator, and the context length.
 	memcpy(first_rate, tr, ML_DSA_64_BYTES); 
 	first_rate[ML_DSA_64_BYTES] = (bool)prehash;        
 	first_rate[ML_DSA_64_BYTES + 1] = (u8)context_len;
 	
-	// copy context
+	// Append the application context.
 	size_t counter_ptr = ML_DSA_64_BYTES + 2;
 	if(context_len) { memcpy(first_rate + counter_ptr, context, context_len); }
 	counter_ptr += context_len;
@@ -28,6 +32,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 
 		shake_ctx_zero(shake);
 		
+		// Select the final OID byte and prehash output length.
 		if(prehash == 1) { last_byte = 0x0B; hash_len = 32; } 
 		else if(prehash == 2) { last_byte = 0x0C; hash_len = 64; }
 		else if(prehash == 3) { last_byte = 0x07; hash_len = 28; }
@@ -40,7 +45,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		else if(prehash == 10) { last_byte = 0x03; hash_len = 64; }
 		else if(prehash == 11) { last_byte = 0x05; hash_len = 28; }
 		else if(prehash == 12) { last_byte = 0x06; hash_len = 32; }
-		else { goto exit; } // Все перевірено до, тому тут функція void, вона внутрішня, це щоб компілятор попередженнями не смердів
+		else { goto exit; } // Prehash selector is validated by the caller.
 
 		shake_ctx_init(shake, mu, hash_len, msg, msg_len);
 		
@@ -52,6 +57,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		struct sha2_64_ctx sha2_ctx_64;
 		#endif
 
+		// Compute the prehash using the selected hash implementation.
 		switch(prehash)
 		{
 			case 1: shake128(shake); break;
@@ -72,6 +78,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 			#endif
 		}
 
+		// Append the hash OID and message digest.
 		memcpy(first_rate + counter_ptr, oid_hash_base, ML_DSA_PREHASH_OID_SIZE);
 		counter_ptr += ML_DSA_PREHASH_OID_SIZE;
 		first_rate[counter_ptr++] = last_byte;
@@ -94,6 +101,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		goto exit;
 	}
 	
+	// Hash short messages directly from the staging buffer.
 	if(408 - counter_ptr >= msg_len) 
 	{
 		if(msg_len) { memcpy(first_rate + counter_ptr, msg, msg_len); }
@@ -105,6 +113,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		goto exit;
 	}
 	
+	// Absorb the prefix, then process the remaining message in place.
 	memcpy(first_rate + counter_ptr, msg, 408 - counter_ptr); 
 	shake_ctx_zero(shake);
 	shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, 408);
@@ -116,17 +125,20 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 	shake256(shake);
 	
 	exit:
+		// Clear the staging buffer and Keccak state.
 		ml_dsa_memzero(first_rate, 408);
 		shake_ctx_zero(shake);
 		return;
 }
 
-// (works with secrets or data dependent on a secret)
+// Extract high bits or apply verification hints.
+// Processes secret-dependent coefficients during signing.
 void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k)
 {
+	// Number of high-bit values: m = (q - 1) / (2 * gamma2).
 	s32 m, gamma2;
-	if(k == ML_DSA_44_K) { gamma2 = ML_DSA_44_GAMMA2; m = 44; } // For 44 level gamma2 and m = (q-1)/(2*𝛾2)
-	else { gamma2 = ML_DSA_65_87_GAMMA2; m = 16; } // For 65 and 87 levels gamma2 and m = (q-1)/(2*𝛾2)
+	if(k == ML_DSA_44_K) { gamma2 = ML_DSA_44_GAMMA2; m = 44; } 
+	else { gamma2 = ML_DSA_65_87_GAMMA2; m = 16; } 
 
     for (size_t i = 0; i < k * ML_DSA_N; i++)
     {
@@ -135,6 +147,7 @@ void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k)
 
         ml_dsa_decompose(&r, gamma2, &high, &low);
 
+        // UseHint: adjust the high bits modulo m when the hint is set.
         if (h != NULL && h[i] == 1)
         {
             if (low > 0)
@@ -151,25 +164,25 @@ void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k)
     }
 }
 
-//  SampleInBall
+// SampleInBall (FIPS 204, Algorithm 29): sample a sparse challenge polynomial.
 void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_level_k k)
 {
 	ml_dsa_memzero(poly_c, ML_DSA_N * sizeof(s32));
 	
-	// get τ
+	// Select the challenge weight and seed length.
 	u8 tau, size_c;
 	if(k == ML_DSA_44_K) { tau = 39; size_c = 32; }
 	else if(k == ML_DSA_65_K) { tau = 49; size_c = 48; }
 	else if(k == ML_DSA_87_K) { tau = 60; size_c = 64; }
 	else { return; }
 
-	// 136 - size of rate in shake256
+	// Squeeze one SHAKE256 rate block at a time.
 	u8 temp_buff[136];
 	shake_ctx_zero(shake);
 	shake_ctx_init(shake, temp_buff, 136, c, size_c);
 	shake256(shake);
 	
-	// First 8 bytes contain sign bits
+	// Reserve the first eight bytes for coefficient signs.
 	u8 bit_sing[8];
 	memcpy(bit_sing, temp_buff, 8);
 	
@@ -178,20 +191,21 @@ void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_
 	for (u16 i = 256 - tau; i < 256; i++)
 	{
 		u8 j;
-		// Rejection sampling: 0 <= j <= i
+		// Rejection sampling: 0 <= j <= i.
         do {
             if (pos == sizeof(temp_buff)) { shake256(shake); pos = 0; }
             j = temp_buff[pos++];
         } while (j > i);
 
-		// Fisher-Yates
+		// Partial Fisher-Yates shuffle to select distinct positions.
 		poly_c[i] = poly_c[j];
 
-		// h[i + tau - 256]
+		// Extract the next sign bit.
 		u8 h_index = i + tau - 256;
 
 		u8 h = (bit_sing[h_index >> 3] >> (h_index & 7)) & 1;
 
+		// Map the sign bit to +1 or -1.
 		poly_c[j] = 1 - ((s32)h << 1);
 	}
 }

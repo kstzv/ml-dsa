@@ -8,7 +8,7 @@ CPPFLAGS = -I. -DUSERSPACE \
 			-I../../src \
 			-I../../ports/userspace \
            -DML_DSA_FULL_MATRIX_BUFFER=0 \
-           -DML_DSA_FULL_MATRIX_BUFFER_SIGN=0
+           -DML_DSA_FULL_MATRIX_BUFFER_SIGN=1
 
 # ML-DSA source files
 SRC = \

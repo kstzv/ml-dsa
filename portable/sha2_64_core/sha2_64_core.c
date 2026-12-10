@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 #include "sha2_64.h"
 
 static const u64 sha2_64_k[80] = {
@@ -93,10 +95,10 @@ void sha2_64_compress(u64 state[8], const u8 block[SHA2_64_BLOCK_SIZE], u64 sche
     u64 a = state[0], b = state[1], c = state[2], d = state[3];
     u64 e = state[4], f = state[5], g = state[6], h = state[7];
 
-    /* Read the 1024-bit block as sixteen big-endian 64-bit words. */
+    // Read the 1024-bit block as sixteen big-endian 64-bit words
     for (unsigned t = 0; t < 16; ++t) { schedule[t] = load_be64(block + 8u * t); }
 
-    /* Compute W[t] on demand using a sixteen-word ring buffer. */
+    // Compute W[t] on demand using a sixteen-word ring buffer
     for (unsigned t = 0; t < 80; ++t)
     {
         u64 wt;
@@ -128,7 +130,7 @@ void sha2_64_compress(u64 state[8], const u8 block[SHA2_64_BLOCK_SIZE], u64 sche
         a = t1 + t2;
     }
 
-    /* Feed-forward: update the chaining state modulo 2^64. */
+    // Feed-forward: update the chaining state modulo 2^64
     state[0] += a;
     state[1] += b;
     state[2] += c;

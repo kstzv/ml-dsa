@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+// Copyright (c) 2026 K.S.Zavertailo
+
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
