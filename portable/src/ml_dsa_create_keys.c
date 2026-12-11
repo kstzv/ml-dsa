@@ -69,12 +69,12 @@ struct ml_dsa_keys *ml_dsa_alloc_struct_keys(enum ml_dsa_level_k k, enum ml_dsa_
 	if(!ctx->workspace->scratch_buffer) { goto err_7; }
 	
 	// Allocate the SHAKE context and its Keccak state separately.
-	ctx->workspace->shake = ml_dsa_alloc(sizeof(struct shake_ctx));
+	ctx->workspace->shake = ml_dsa_alloc(sizeof(struct ml_dsa_shake_ctx));
 	if(!ctx->workspace->shake) { goto err_8; }
 	
 	u64 *temp_mem_keccak = ml_dsa_alloc(ML_DSA_SIZE_MEM_KECCAK * sizeof(u64));
-	if(shake_ctx_get_mem(ctx->workspace->shake, temp_mem_keccak, ML_DSA_SIZE_MEM_KECCAK) != 0) { goto err_9; }
-	shake_ctx_zero(ctx->workspace->shake);
+	if(ml_dsa_shake_ctx_get_mem(ctx->workspace->shake, temp_mem_keccak, ML_DSA_SIZE_MEM_KECCAK) != 0) { goto err_9; }
+	ml_dsa_shake_ctx_zero(ctx->workspace->shake);
 	
 	return ctx;
 	
@@ -134,9 +134,9 @@ int get_rho_K_s1_s2(struct ml_dsa_keys *ctx, ml_dsa_entropy_fn entropy, bool get
 	first_seed[33] = ctx->l;
 	
 	// Expand xi || k || l into rho || rho_prime || K using SHAKE256.
-	shake_ctx_init(ctx->workspace->shake, out_first_seed, ML_DSA_32_BYTES * 2 + ML_DSA_64_BYTES, first_seed, ML_DSA_32_BYTES + 2);
-	shake256(ctx->workspace->shake);
-	shake_ctx_zero(ctx->workspace->shake);
+	ml_dsa_shake_ctx_init(ctx->workspace->shake, out_first_seed, ML_DSA_32_BYTES * 2 + ML_DSA_64_BYTES, first_seed, ML_DSA_32_BYTES + 2);
+	ml_dsa_shake256(ctx->workspace->shake);
+	ml_dsa_shake_ctx_zero(ctx->workspace->shake);
 	memcpy(ctx->rho, out_first_seed, ML_DSA_32_BYTES);
 	memcpy(ctx->K, out_first_seed + ML_DSA_32_BYTES + ML_DSA_64_BYTES, ML_DSA_32_BYTES);
 	
@@ -156,9 +156,9 @@ int get_rho_K_s1_s2(struct ml_dsa_keys *ctx, ml_dsa_entropy_fn entropy, bool get
 		// Use a distinct little-endian nonce for each polynomial.
 		s1_s2_seed[64] = i;
 		
-		shake_ctx_zero(ctx->workspace->shake);
-		shake_ctx_init(ctx->workspace->shake, ctx->workspace->scratch_buffer, ML_DSA_SIZE_SCRATCH_BUFFER, s1_s2_seed, ML_DSA_64_BYTES + 2);
-		shake256(ctx->workspace->shake);
+		ml_dsa_shake_ctx_zero(ctx->workspace->shake);
+		ml_dsa_shake_ctx_init(ctx->workspace->shake, ctx->workspace->scratch_buffer, ML_DSA_SIZE_SCRATCH_BUFFER, s1_s2_seed, ML_DSA_64_BYTES + 2);
+		ml_dsa_shake256(ctx->workspace->shake);
 		
 		// Select the destination polynomial in the contiguous secret buffer.
 		s32 *ptr;
@@ -214,7 +214,7 @@ int get_rho_K_s1_s2(struct ml_dsa_keys *ctx, ml_dsa_entropy_fn entropy, bool get
 			// Squeeze more bytes when the current XOF block is exhausted.
 			if(count_buff >= ML_DSA_SIZE_SCRATCH_BUFFER) 
 			{ 
-				shake256(ctx->workspace->shake); 
+				ml_dsa_shake256(ctx->workspace->shake); 
 				count_buff = 0; 
 			}
 		}
@@ -266,9 +266,9 @@ int ml_dsa_create_public_data(struct ml_dsa_keys *ctx)
         out += 320;
     }
     
-    shake_ctx_zero(ctx->workspace->shake);
-	shake_ctx_init(ctx->workspace->shake, ctx->tr, ML_DSA_64_BYTES, ctx->pk, ML_DSA_32_BYTES + ctx->k * 320);
-	shake256(ctx->workspace->shake);
+    ml_dsa_shake_ctx_zero(ctx->workspace->shake);
+	ml_dsa_shake_ctx_init(ctx->workspace->shake, ctx->tr, ML_DSA_64_BYTES, ctx->pk, ML_DSA_32_BYTES + ctx->k * 320);
+	ml_dsa_shake256(ctx->workspace->shake);
 
     return 0;
 }	

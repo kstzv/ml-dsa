@@ -101,22 +101,21 @@
 
 #include "ml_dsa_linux_kernel_port.h"
 
-#define shake_ctx       ml_dsa_shake_ctx
-#define shake128        ml_dsa_shake128
-#define shake256        ml_dsa_shake256
-#define shake_squeeze   ml_dsa_shake_squeeze
-#define sha3_224        ml_dsa_sha3_224
-#define sha3_256        ml_dsa_sha3_256
-#define sha3_384        ml_dsa_sha3_384
-#define sha3_512        ml_dsa_sha3_512
+// #define shake_ctx       ml_dsa_shake_ctx
+// #define shake128        ml_dsa_shake128
+// #define shake256        ml_dsa_shake256
+// #define shake_squeeze   ml_dsa_shake_squeeze
+// #define sha3_224        ml_dsa_sha3_224
+// #define sha3_256        ml_dsa_sha3_256
+// #define sha3_384        ml_dsa_sha3_384
+// #define sha3_512        ml_dsa_sha3_512
 
-#define shake_ctx_get_mem ml_dsa_shake_ctx_get_mem
-#define shake_ctx_init    ml_dsa_shake_ctx_init
-#define shake_ctx_zero    ml_dsa_shake_ctx_zero
-#define shake_absorb      ml_dsa_shake_absorb
-#define shake_finalize    ml_dsa_shake_finalize
-#define sha_finalize      ml_dsa_sha_finalize
-#define keccak_f1600      ml_dsa_keccak_f1600
+// #define shake_ctx_get_mem ml_dsa_shake_ctx_get_mem
+// #define shake_ctx_init    ml_dsa_shake_ctx_init
+// #define shake_ctx_zero    ml_dsa_shake_ctx_zero
+// #define shake_absorb      ml_dsa_shake_absorb
+// #define shake_finalize    ml_dsa_shake_finalize
+// #define sha_finalize      ml_dsa_sha_finalize
 
 #elif defined(FREERTOS)
 
@@ -197,7 +196,7 @@ extern void ml_dsa_memzero(void *ptr, size_t len);
 extern int ml_dsa_entropy(void *buf, size_t len);
 
 // Platform-specific error handling.
-struct ml_dsa_keys *err_create_keys(const int err);
+struct ml_dsa_keys *err_ml_dsa_create_keys(const int err);
 int err_ml_dsa_sign(const int err);
 int err_ml_dsa_verify(const int err);
 struct ml_dsa_verify_ctx *err_ml_dsa_alloc_verify_pool(const int err);
@@ -243,7 +242,7 @@ struct ml_dsa_workspace {
 	u8 rho_double_prime[ML_DSA_64_BYTES];
 	u8 mu[ML_DSA_64_BYTES];
 	u8 *scratch_buffer; // Byte scratch space (ML_DSA_SIZE_SCRATCH_BUFFER bytes).
-	struct shake_ctx *shake;
+	struct ml_dsa_shake_ctx *shake;
 	size_t len_messege;
 };
 
@@ -294,7 +293,7 @@ struct ml_dsa_verify_workspace {
     // Scratch space for decoding, matrix expansion and encoding.
     u8 *scratch_buffer;
     
-    struct shake_ctx *shake;
+    struct ml_dsa_shake_ctx *shake;
 };
 
 // Verification pool with optional fixed public-key data.
@@ -321,14 +320,14 @@ extern int create_t0_t1(struct ml_dsa_keys *ctx, s32 *t);
 extern int ml_dsa_create_public_data(struct ml_dsa_keys *ctx);
 
 // Matrix expansion and NTT-domain matrix-vector multiplication.
-extern int mult_matrix(const u8 *seed_matrix, s32 *vect, s32 *result, struct shake_ctx *shake, u8 *scratch_buffer, enum ml_dsa_level_k k, enum ml_dsa_level_l l, s32 *full_matrix_buffer);
-extern void get_full_matrix(u8 *rho, enum ml_dsa_level_k k, enum ml_dsa_level_l l, struct shake_ctx *shake, s32 *matrix_buffer, u8 *scratch_buffer);
+extern int mult_matrix(const u8 *seed_matrix, s32 *vect, s32 *result, struct ml_dsa_shake_ctx *shake, u8 *scratch_buffer, enum ml_dsa_level_k k, enum ml_dsa_level_l l, s32 *full_matrix_buffer);
+extern void get_full_matrix(u8 *rho, enum ml_dsa_level_k k, enum ml_dsa_level_l l, struct ml_dsa_shake_ctx *shake, s32 *matrix_buffer, u8 *scratch_buffer);
 
 
 // Shared signing and verification primitives.
-extern void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash);
+extern void get_mu(struct ml_dsa_shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash);
 extern void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k);
-extern void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_level_k k);
+extern void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct ml_dsa_shake_ctx *shake, enum ml_dsa_level_k k);
 
 // Signing primitives.
 extern int get_rho_double_prime(struct ml_dsa_keys *ctx, u8 deterministic, ml_dsa_entropy_fn entropy);
@@ -405,8 +404,8 @@ static inline s32 ml_dsa_montgomery_reduce(s64 val)
 {
 	s32 t;
 
-	t = (s32)((s64)(s32)val * INT64_C(58728449));
-	return (s32)((val - (s64)t * INT64_C(8380417)) >> 32);
+	t = (s32)((s64)(s32)val * 58728449);
+	return (s32)((val - (s64)t * 8380417) >> 32);
 }
 
 // In-place forward NTT; processes secret-dependent values.
@@ -458,7 +457,7 @@ static inline void ml_dsa_intt(s32 w[ML_DSA_N])
 	 // Apply inverse transform normalization and Montgomery scaling.
 	 for(size_t i = 0; i < ML_DSA_N; i++)
 	 {
-		 w[i] = ml_dsa_montgomery_reduce(INT64_C(41978) *  (s64)w[i]);
+		 w[i] = ml_dsa_montgomery_reduce(41978 *  (s64)w[i]);
 	 }
 }
 

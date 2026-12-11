@@ -261,13 +261,13 @@ int ml_dsa_get_c_prime(struct ml_dsa_verify_workspace *ctx)
 	memcpy(first_rate + ML_DSA_64_BYTES, ctx->scratch_buffer, 136 - ML_DSA_64_BYTES);
 	
 	// Absorb the remaining w1 bytes and overwrite mu with the challenge hash.
-	shake_ctx_zero(ctx->shake);
-	shake_ctx_init(ctx->shake, ctx->mu, size_lambda, first_rate, 136);
+	ml_dsa_shake_ctx_zero(ctx->shake);
+	ml_dsa_shake_ctx_init(ctx->shake, ctx->mu, size_lambda, first_rate, 136);
 	ctx->shake->rate = 136;
-	shake_absorb(ctx->shake);
+	ml_dsa_shake_absorb(ctx->shake);
 	ctx->shake->in = ctx->scratch_buffer + (136 - ML_DSA_64_BYTES);
 	ctx->shake->inlen = size_w1_bytes - (136 - ML_DSA_64_BYTES);
-	shake256(ctx->shake);
+	ml_dsa_shake256(ctx->shake);
 	
 	// Both challenge hashes are public; reject on the first mismatch.
 	for(u8 i = 0; i < size_lambda; i++)

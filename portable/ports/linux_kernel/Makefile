@@ -13,4 +13,5 @@ pqc_ml_dsa_kstzv-y := \
         ml_dsa_sign_core.o \
         ml_dsa_sign_verify_common.o \
         ml_dsa_verify_core.o \
-        shake.o
+        shake.o \
+        ml_dsa_linux_kernel_port.o

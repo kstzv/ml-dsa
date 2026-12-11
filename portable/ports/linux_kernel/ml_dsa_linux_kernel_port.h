@@ -18,10 +18,6 @@
 #include <linux/vmalloc.h>
 #include <linux/random.h>
 
-#ifndef INT64_C
-#define INT64_C(x) S64_C(x)
-#endif
-
 // Atomic type for implementation
 typedef atomic_t ml_dsa_atomic_t;
 

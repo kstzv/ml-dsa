@@ -5,10 +5,10 @@
 #include "shake.h"
 
 // Internal SHA3 padding routine.
-void sha_finalize(struct shake_ctx *ctx);
+void ml_dsa_sha_finalize(struct ml_dsa_shake_ctx *ctx);
 
 // Bind a caller-provided 25-lane Keccak state without allocating memory.
-int shake_ctx_get_mem(struct shake_ctx *ctx, u64 *state, size_t size_mem)
+int ml_dsa_shake_ctx_get_mem(struct ml_dsa_shake_ctx *ctx, u64 *state, size_t size_mem)
 {
 	if(!ctx || !state || size_mem != 25) { return -1; }
 	ctx->state = state;
@@ -16,7 +16,7 @@ int shake_ctx_get_mem(struct shake_ctx *ctx, u64 *state, size_t size_mem)
 }
 
 // Set input and output buffers; the Keccak state is not cleared here.
-void shake_ctx_init(struct shake_ctx *ctx, u8 *out, size_t outlen, const u8 *in, size_t inlen)
+void ml_dsa_shake_ctx_init(struct ml_dsa_shake_ctx *ctx, u8 *out, size_t outlen, const u8 *in, size_t inlen)
 {
     ctx->rate = 0;
     ctx->pos = 0;
@@ -29,7 +29,7 @@ void shake_ctx_init(struct shake_ctx *ctx, u8 *out, size_t outlen, const u8 *in,
 }
 
 // Wipe the 200-byte state and reset metadata, retaining the state pointer.
-void shake_ctx_zero(struct shake_ctx *ctx)
+void ml_dsa_shake_ctx_zero(struct ml_dsa_shake_ctx *ctx)
 {
     if (ctx == NULL || ctx->state == NULL) { return; }
 
@@ -45,131 +45,131 @@ void shake_ctx_zero(struct shake_ctx *ctx)
 }
 
 // SHAKE128: 168-byte rate and variable-length output.
-void shake128(struct shake_ctx *ctx)
+void ml_dsa_shake128(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 168;
 
     // A nonzero position selects continued squeezing.
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
 
-    shake_absorb(ctx);
-    shake_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_shake_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // SHAKE256: 136-byte rate and variable-length output.
-void shake256(struct shake_ctx *ctx)
+void ml_dsa_shake256(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 136;
 
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
 
-    shake_absorb(ctx);
-    shake_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_shake_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // SHA3-224: 144-byte rate and 28-byte digest.
-void sha3_224(struct shake_ctx *ctx)
+void ml_dsa_sha3_224(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 144;
 
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
     
     ctx->outlen = 28;
 
-    shake_absorb(ctx);
-    sha_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_sha_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // SHA3-256: 136-byte rate and 32-byte digest.
-void sha3_256(struct shake_ctx *ctx)
+void ml_dsa_sha3_256(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 136;
 
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
     
     ctx->outlen = 32;
 
-    shake_absorb(ctx);
-    sha_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_sha_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // SHA3-384: 104-byte rate and 48-byte digest.
-void sha3_384(struct shake_ctx *ctx)
+void ml_dsa_sha3_384(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 104;
 
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
     
     ctx->outlen = 48;
 
-    shake_absorb(ctx);
-    sha_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_sha_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // SHA3-512: 72-byte rate and 64-byte digest.
-void sha3_512(struct shake_ctx *ctx)
+void ml_dsa_sha3_512(struct ml_dsa_shake_ctx *ctx)
 {
     ctx->rate = 72;
 
     if (ctx->pos != 0) 
     {
-        shake_squeeze(ctx);
+        ml_dsa_shake_squeeze(ctx);
         return;
     }
     
     ctx->outlen = 64;
 
-    shake_absorb(ctx);
-    sha_finalize(ctx);
+    ml_dsa_shake_absorb(ctx);
+    ml_dsa_sha_finalize(ctx);
 
     ctx->pos = 0;
 
-    shake_squeeze(ctx);
+    ml_dsa_shake_squeeze(ctx);
 }
 
 // XOR input into the rate portion, permuting after each full block.
 // Advances the input cursor and retains the partial-block position.
-void shake_absorb(struct shake_ctx *ctx)
+void ml_dsa_shake_absorb(struct ml_dsa_shake_ctx *ctx)
 {
     u8 *s = (u8 *)ctx->state;
 
@@ -187,37 +187,37 @@ void shake_absorb(struct shake_ctx *ctx)
 
         if (ctx->pos == ctx->rate)
         {
-            keccak_f1600(ctx->state);
+            ml_dsa_keccak_f1600(ctx->state);
             ctx->pos = 0;
         }
     }
 }
 
 // Apply the SHAKE domain suffix (0x1F) and final padding bit.
-void shake_finalize(struct shake_ctx *ctx)
+void ml_dsa_shake_finalize(struct ml_dsa_shake_ctx *ctx)
 {
     u8 *s = (u8 *)ctx->state;
 
     s[ctx->pos] ^= 0x1F;
     s[ctx->rate - 1] ^= 0x80;
 
-    keccak_f1600(ctx->state);
+    ml_dsa_keccak_f1600(ctx->state);
 }
 
 // Apply the SHA3 domain suffix (0x06) and final padding bit.
-void sha_finalize(struct shake_ctx *ctx)
+void ml_dsa_sha_finalize(struct ml_dsa_shake_ctx *ctx)
 {
     u8 *s = (u8 *)ctx->state;
 
     s[ctx->pos] ^= 0x06;
     s[ctx->rate - 1] ^= 0x80;
 
-    keccak_f1600(ctx->state);
+    ml_dsa_keccak_f1600(ctx->state);
 }
 
 // Extract bytes from the rate portion, permuting at block boundaries.
 // Retains the squeeze position without advancing the configured output pointer.
-void shake_squeeze(struct shake_ctx *ctx)
+void ml_dsa_shake_squeeze(struct ml_dsa_shake_ctx *ctx)
 {
     u8 *s = (u8 *)ctx->state;
     
@@ -228,7 +228,7 @@ void shake_squeeze(struct shake_ctx *ctx)
     {
         if (ctx->pos == ctx->rate)
         {
-            keccak_f1600(ctx->state);
+            ml_dsa_keccak_f1600(ctx->state);
             ctx->pos = 0;
         }
 

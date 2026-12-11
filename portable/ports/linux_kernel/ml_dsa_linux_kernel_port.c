@@ -27,7 +27,7 @@ void ml_dsa_atomic_init_slot(ml_dsa_atomic_t *slot) { atomic_set_release(slot, 1
 
 
 // Error handling
-struct ml_dsa_keys *err_create_keys(const int err)
+struct ml_dsa_keys *err_ml_dsa_create_keys(const int err)
 {
 	if(err == -ML_DSA_EINVAL) { return ERR_PTR(-EINVAL); }
 	else if( err == -ML_DSA_ENOMEM) { return ERR_PTR(-ENOMEM); }

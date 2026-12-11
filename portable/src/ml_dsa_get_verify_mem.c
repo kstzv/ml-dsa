@@ -45,14 +45,14 @@ struct ml_dsa_verify_workspace *ml_dsa_alloc_verify_works_struct(enum ml_dsa_lev
 	ml_dsa_memzero(ctx->scratch_buffer, size_scratch_buffer * number_slots);
 	
 	// Allocate SHAKE contexts and their Keccak states separately.
-	ctx->shake = ml_dsa_alloc(sizeof(struct shake_ctx) * number_slots);
+	ctx->shake = ml_dsa_alloc(sizeof(struct ml_dsa_shake_ctx) * number_slots);
 	if(!ctx->shake) { goto err_3; }
-	ml_dsa_memzero(ctx->shake, sizeof(struct shake_ctx) * number_slots);
+	ml_dsa_memzero(ctx->shake, sizeof(struct ml_dsa_shake_ctx) * number_slots);
 	
 	ctx->shake->state = ml_dsa_alloc(ML_DSA_SIZE_MEM_KECCAK * sizeof(u64) * number_slots);
 	if(!ctx->shake->state) { goto err_4; }
 	ml_dsa_memzero(ctx->shake->state, ML_DSA_SIZE_MEM_KECCAK * sizeof(u64) * number_slots);
-	int ret = shake_ctx_get_mem(ctx->shake, ctx->shake->state, ML_DSA_SIZE_MEM_KECCAK);
+	int ret = ml_dsa_shake_ctx_get_mem(ctx->shake, ctx->shake->state, ML_DSA_SIZE_MEM_KECCAK);
 	if(ret != 0) { goto err_5; }
 	
 	ctx->k = k;
@@ -89,7 +89,7 @@ struct ml_dsa_verify_workspace *ml_dsa_alloc_verify_works_struct(enum ml_dsa_lev
 		inside_ctx->shake = ctx->shake + shake_counter;
 		shake_counter++;
 		
-		(void)shake_ctx_get_mem(inside_ctx->shake, ctx->shake->state + shake_mem_conter, ML_DSA_SIZE_MEM_KECCAK);
+		(void)ml_dsa_shake_ctx_get_mem(inside_ctx->shake, ctx->shake->state + shake_mem_conter, ML_DSA_SIZE_MEM_KECCAK);
 		shake_mem_conter += ML_DSA_SIZE_MEM_KECCAK;
 		
 		inside_ctx->k = k;
@@ -151,7 +151,7 @@ void destructor_verify_works_struct(struct ml_dsa_verify_workspace *ctx, size_t 
 	
 	if(ctx->shake)
 	{
-		ml_dsa_memzero(ctx->shake, sizeof(struct shake_ctx) * size_pool);
+		ml_dsa_memzero(ctx->shake, sizeof(struct ml_dsa_shake_ctx) * size_pool);
 		ml_dsa_free(ctx->shake);
 	}
 	

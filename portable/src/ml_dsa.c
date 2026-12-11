@@ -28,7 +28,7 @@ STATIC_INLINE int get_ctx_keys_from_sk(struct ml_dsa_keys *ctx, u8 *sk_buffer); 
 
 // Message representative for internal NIST KATs.
 #if defined(TEST_IN)
-STATIC void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
+STATIC void get_mu_internal(struct ml_dsa_shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len);
 #endif
 
 // Allocate a signing context and generate a key pair.
@@ -71,7 +71,7 @@ struct ml_dsa_keys *ml_dsa_create_keys(u8 level, ml_dsa_entropy_fn entropy)
 	err_2:
 		ml_dsa_destroy_struct_keys(ctx);
 	err_1:
-		return err_create_keys(-ret);
+		return err_ml_dsa_create_keys(-ret);
 }
 
 // Wipe secret material and release the signing context.
@@ -114,7 +114,7 @@ void ml_dsa_destroy_struct_keys(struct ml_dsa_keys *ctx)
 	{
 		if(ctx->workspace->shake->state)
 		{
-			shake_ctx_zero(ctx->workspace->shake);
+			ml_dsa_shake_ctx_zero(ctx->workspace->shake);
 			ml_dsa_free(ctx->workspace->shake->state);
 		}
 		ml_dsa_free(ctx->workspace->shake);
@@ -311,9 +311,9 @@ int ml_dsa_verify(struct ml_dsa_verify_ctx *ctx, const u8 *pk, size_t pk_len, co
 	// Compute tr only when it is not cached by the pool.
 	if(!fixed_pk) 
 	{ 
-		shake_ctx_zero(inside_ctx->shake);
-		shake_ctx_init(inside_ctx->shake, inside_ctx->tr, ML_DSA_64_BYTES, pk, pk_len);
-		shake256(inside_ctx->shake);
+		ml_dsa_shake_ctx_zero(inside_ctx->shake);
+		ml_dsa_shake_ctx_init(inside_ctx->shake, inside_ctx->tr, ML_DSA_64_BYTES, pk, pk_len);
+		ml_dsa_shake256(inside_ctx->shake);
 	}
 	
 	#if defined(TEST_IN) // Internal NIST KATs.
@@ -464,10 +464,10 @@ struct ml_dsa_verify_ctx *ml_dsa_alloc_verify_pool(u8 level, size_t number_slots
 		#endif
 		
 		// Compute tr = H(pk) and distribute it to all slots.
-		shake_ctx_zero(pool_ctx->work->shake);
-		shake_ctx_init(pool_ctx->work->shake, pool_ctx->work->tr, ML_DSA_64_BYTES, pk, size_pk);
-		shake256(pool_ctx->work->shake);
-		shake_ctx_zero(pool_ctx->work->shake);
+		ml_dsa_shake_ctx_zero(pool_ctx->work->shake);
+		ml_dsa_shake_ctx_init(pool_ctx->work->shake, pool_ctx->work->tr, ML_DSA_64_BYTES, pk, size_pk);
+		ml_dsa_shake256(pool_ctx->work->shake);
+		ml_dsa_shake_ctx_zero(pool_ctx->work->shake);
 		
 		for(size_t i = 1; i < number_slots; i++) { memcpy(pool_ctx->work[i].tr, pool_ctx->work->tr, ML_DSA_64_BYTES); }
 		
@@ -978,21 +978,21 @@ EXPORT_SYMBOL_GPL(destructor_verify_pool);
 #if defined(TEST_IN)
 
 // Compute mu = SHAKE256(tr || M_prime, 64) for internal KATs.
-static void get_mu_internal(struct shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len)
+static void get_mu_internal(struct ml_dsa_shake_ctx *shake, u8 *mu, const u8 *tr, const u8 *msg, size_t msg_len)
 {
-	shake_ctx_zero(shake);
-	shake_ctx_init(shake, mu, ML_DSA_64_BYTES, tr, ML_DSA_64_BYTES);
+	ml_dsa_shake_ctx_zero(shake);
+	ml_dsa_shake_ctx_init(shake, mu, ML_DSA_64_BYTES, tr, ML_DSA_64_BYTES);
 	
 	shake->rate = 136;
-	shake_absorb(shake);
+	ml_dsa_shake_absorb(shake);
 	
 	shake->in = msg;
 	shake->inlen = msg_len;
-	shake_absorb(shake);
+	ml_dsa_shake_absorb(shake);
 	
-	shake_finalize(shake);
+	ml_dsa_shake_finalize(shake);
 	shake->pos = 0;
-	shake_squeeze(shake);
+	ml_dsa_shake_squeeze(shake);
 }
 
 #endif

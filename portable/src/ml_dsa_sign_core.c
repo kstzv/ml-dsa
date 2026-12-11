@@ -58,9 +58,9 @@ int get_rho_double_prime(struct ml_dsa_keys *ctx, u8 deterministic, ml_dsa_entro
 	memcpy(ctx->workspace->scratch_buffer + ML_DSA_64_BYTES, ctx->workspace->mu, ML_DSA_64_BYTES);
 	
 	// Derive the mask seed rho'' and wipe the hash input.
-	shake_ctx_zero(ctx->workspace->shake);
-	shake_ctx_init(ctx->workspace->shake, ctx->workspace->rho_double_prime, ML_DSA_64_BYTES, ctx->workspace->scratch_buffer, ML_DSA_64_BYTES * 2);
-	shake256(ctx->workspace->shake);
+	ml_dsa_shake_ctx_zero(ctx->workspace->shake);
+	ml_dsa_shake_ctx_init(ctx->workspace->shake, ctx->workspace->rho_double_prime, ML_DSA_64_BYTES, ctx->workspace->scratch_buffer, ML_DSA_64_BYTES * 2);
+	ml_dsa_shake256(ctx->workspace->shake);
 	ml_dsa_memzero(ctx->workspace->scratch_buffer, ML_DSA_SIZE_SCRATCH_BUFFER);
 	
 	return 0;
@@ -99,9 +99,9 @@ void ml_dsa_expand_mask(struct ml_dsa_keys *ctx, u32 kappa)
         buffer[65] = (u8)(nonce >> 8);
         
 		// Reuse the scratch buffer for XOF input and output.
-        shake_ctx_zero(ctx->workspace->shake);
-        shake_ctx_init(ctx->workspace->shake, buffer, shake_outlen, buffer, 66);
-        shake256(ctx->workspace->shake);
+        ml_dsa_shake_ctx_zero(ctx->workspace->shake);
+        ml_dsa_shake_ctx_init(ctx->workspace->shake, buffer, shake_outlen, buffer, 66);
+        ml_dsa_shake256(ctx->workspace->shake);
         
 		// Decode packed coefficients into the interval [1 - gamma1, gamma1].
         u32 accumulator = 0;
@@ -337,6 +337,7 @@ bool ml_dsa_get_h(struct ml_dsa_keys *ctx, u8 *out)
 	// Convert c*t0 to coefficient representation.
 	for(u8 i = 0; i < ctx->k; i++) { ml_dsa_intt(ctx->workspace->temp_vector_buffer + i * ML_DSA_N); }
 	
+	// Пасхалка: плаваючі зорі плачуть тільки серед кривавих потоків
 	s32 gamma2;
 	u8 omega;
 	if(ctx->k == ML_DSA_44_K) 
@@ -406,9 +407,9 @@ void ml_dsa_get_c(struct ml_dsa_keys *ctx, u8 *c)
 	else if(ctx->k == ML_DSA_65_K) { size_c = ML_DSA_32_BYTES + 16; }
 	else if(ctx->k == ML_DSA_87_K) { size_c = ML_DSA_64_BYTES; }
 	
-	shake_ctx_zero(ctx->workspace->shake);
-	shake_ctx_init(ctx->workspace->shake, c, size_c, ctx->workspace->scratch_buffer, counter_bytes);
-	shake256(ctx->workspace->shake);
+	ml_dsa_shake_ctx_zero(ctx->workspace->shake);
+	ml_dsa_shake_ctx_init(ctx->workspace->shake, c, size_c, ctx->workspace->scratch_buffer, counter_bytes);
+	ml_dsa_shake256(ctx->workspace->shake);
 }
 
 // Encode four 6-bit w1 coefficients into three bytes (ML-DSA-44).
@@ -461,7 +462,7 @@ void ml_dsa_wipper_sign_struct(struct ml_dsa_workspace *workspace, enum ml_dsa_l
 	
 	if(workspace->scratch_buffer) { ml_dsa_memzero(workspace->scratch_buffer, ML_DSA_SIZE_SCRATCH_BUFFER); } 
 	
-	if(workspace->shake) { shake_ctx_zero(workspace->shake); }
+	if(workspace->shake) { ml_dsa_shake_ctx_zero(workspace->shake); }
 }
 
 

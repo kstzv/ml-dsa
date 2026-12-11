@@ -45,7 +45,7 @@ static inline void keccak_chi(u64 s[25]);
 static inline void keccak_iota(u64 s[25], unsigned round);
 
 // general func
-void keccak_f1600(u64 s[25])
+void ml_dsa_keccak_f1600(u64 s[25])
 {
     for (unsigned round = 0; round < 24; round++) 
     {

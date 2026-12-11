@@ -4,12 +4,12 @@
 // Shared ML-DSA signing and verification routines
 #include "ml_dsa_core_header.h"
 
-void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash);
+void get_mu(struct ml_dsa_shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash);
 void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k);
-void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_level_k k);
+void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct ml_dsa_shake_ctx *shake, enum ml_dsa_level_k k);
 
 // Compute mu = SHAKE256(tr || M', 64) for pure or prehash ML-DSA.
-void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash)
+void get_mu(struct ml_dsa_shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_len, const u8 *context, size_t context_len, u8 prehash)
 {
 	// Buffer for three SHAKE256 rate blocks (3 * 136 bytes).
 	u8 first_rate[408]; 
@@ -30,7 +30,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		u8 last_byte;
 		size_t hash_len;
 
-		shake_ctx_zero(shake);
+		ml_dsa_shake_ctx_zero(shake);
 		
 		// Select the final OID byte and prehash output length.
 		if(prehash == 1) { last_byte = 0x0B; hash_len = 32; } 
@@ -47,7 +47,7 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		else if(prehash == 12) { last_byte = 0x06; hash_len = 32; }
 		else { goto exit; } // Prehash selector is validated by the caller.
 
-		shake_ctx_init(shake, mu, hash_len, msg, msg_len);
+		ml_dsa_shake_ctx_init(shake, mu, hash_len, msg, msg_len);
 		
 		#if defined(SHA2_32)
 		struct sha2_32_ctx sha2_ctx;
@@ -60,12 +60,12 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		// Compute the prehash using the selected hash implementation.
 		switch(prehash)
 		{
-			case 1: shake128(shake); break;
-			case 2: shake256(shake); break;
-			case 3: sha3_224(shake); break;
-			case 4: sha3_256(shake); break;
-			case 5: sha3_384(shake); break;
-			case 6: sha3_512(shake); break;
+			case 1: ml_dsa_shake128(shake); break;
+			case 2: ml_dsa_shake256(shake); break;
+			case 3: ml_dsa_sha3_224(shake); break;
+			case 4: ml_dsa_sha3_256(shake); break;
+			case 5: ml_dsa_sha3_384(shake); break;
+			case 6: ml_dsa_sha3_512(shake); break;
 			#if defined(SHA2_32)
 			case 7: sha224(&sha2_ctx, msg, msg_len, mu); break;
 			case 8: sha256(&sha2_ctx, msg, msg_len, mu); break;
@@ -86,9 +86,9 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		memcpy(first_rate + counter_ptr, mu, hash_len);
 		counter_ptr += hash_len;
 
-		shake_ctx_zero(shake);
-		shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, counter_ptr);
-		shake256(shake);
+		ml_dsa_shake_ctx_zero(shake);
+		ml_dsa_shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, counter_ptr);
+		ml_dsa_shake256(shake);
 		
 		#if defined(SHA2_32)
 		ml_dsa_memzero(&sha2_ctx, sizeof(struct sha2_32_ctx));
@@ -107,27 +107,27 @@ void get_mu(struct shake_ctx *shake, u8 *mu, u8 *tr, const u8 *msg, size_t msg_l
 		if(msg_len) { memcpy(first_rate + counter_ptr, msg, msg_len); }
 		counter_ptr += msg_len;
 		
-		shake_ctx_zero(shake);
-		shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, counter_ptr);
-		shake256(shake);
+		ml_dsa_shake_ctx_zero(shake);
+		ml_dsa_shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, counter_ptr);
+		ml_dsa_shake256(shake);
 		goto exit;
 	}
 	
 	// Absorb the prefix, then process the remaining message in place.
 	memcpy(first_rate + counter_ptr, msg, 408 - counter_ptr); 
-	shake_ctx_zero(shake);
-	shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, 408);
+	ml_dsa_shake_ctx_zero(shake);
+	ml_dsa_shake_ctx_init(shake, mu, ML_DSA_64_BYTES, first_rate, 408);
 	shake->rate = 136;
-	shake_absorb(shake);
+	ml_dsa_shake_absorb(shake);
 	counter_ptr = 408 - counter_ptr;
 	shake->in = msg + counter_ptr;
 	shake->inlen = msg_len - counter_ptr;
-	shake256(shake);
+	ml_dsa_shake256(shake);
 	
 	exit:
 		// Clear the staging buffer and Keccak state.
 		ml_dsa_memzero(first_rate, 408);
-		shake_ctx_zero(shake);
+		ml_dsa_shake_ctx_zero(shake);
 		return;
 }
 
@@ -165,7 +165,7 @@ void ml_dsa_get_w1(const s32 *w, s32 *w1, const u8 *h, enum ml_dsa_level_k k)
 }
 
 // SampleInBall (FIPS 204, Algorithm 29): sample a sparse challenge polynomial.
-void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_level_k k)
+void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct ml_dsa_shake_ctx *shake, enum ml_dsa_level_k k)
 {
 	ml_dsa_memzero(poly_c, ML_DSA_N * sizeof(s32));
 	
@@ -178,9 +178,9 @@ void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_
 
 	// Squeeze one SHAKE256 rate block at a time.
 	u8 temp_buff[136];
-	shake_ctx_zero(shake);
-	shake_ctx_init(shake, temp_buff, 136, c, size_c);
-	shake256(shake);
+	ml_dsa_shake_ctx_zero(shake);
+	ml_dsa_shake_ctx_init(shake, temp_buff, 136, c, size_c);
+	ml_dsa_shake256(shake);
 	
 	// Reserve the first eight bytes for coefficient signs.
 	u8 bit_sing[8];
@@ -193,7 +193,7 @@ void ml_dsa_get_poly_c(s32 *poly_c, u8 *c, struct shake_ctx *shake, enum ml_dsa_
 		u8 j;
 		// Rejection sampling: 0 <= j <= i.
         do {
-            if (pos == sizeof(temp_buff)) { shake256(shake); pos = 0; }
+            if (pos == sizeof(temp_buff)) { ml_dsa_shake256(shake); pos = 0; }
             j = temp_buff[pos++];
         } while (j > i);
 
