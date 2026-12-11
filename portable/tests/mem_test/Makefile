@@ -7,7 +7,7 @@ CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O3 -g3 -fno-omit-frame-pointer -pthr
 CPPFLAGS = -I. -DUSERSPACE \
 			-I../../src \
 			-I../../ports/userspace \
-           -DML_DSA_FULL_MATRIX_BUFFER=0 \
+           -DML_DSA_FULL_MATRIX_BUFFER=1 \
            -DML_DSA_FULL_MATRIX_BUFFER_SIGN=1
 
 # ML-DSA source files
