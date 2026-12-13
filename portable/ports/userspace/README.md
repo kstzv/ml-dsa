@@ -2,7 +2,7 @@
 
 Copy the following files **into a single directory**:
 
-- `test_api_userspace.c` and `Makefile` from this test directory;
+- `test_api_userspace.c` from this test directory;
 - all `.c` and `.h` files from `portable/src/`;
 - `ml_dsa_userspace_port.c` and `ml_dsa_userspace_port.h` from the userspace port.
 
