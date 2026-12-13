@@ -45,7 +45,7 @@ static size_t count_sign_workspace(size_t k, size_t l)
 	#endif
 
 	total += ML_DSA_SIZE_SCRATCH_BUFFER;
-	total += sizeof(struct shake_ctx);
+	total += sizeof(struct ml_dsa_shake_ctx);
 	total += ML_DSA_SIZE_MEM_KECCAK * sizeof(u64);
 	return total;
 }
@@ -66,7 +66,7 @@ static size_t count_verify_slot(size_t k)
 	else if(k == ML_DSA_65_K) { total += ML_DSA_SIZE_SCRATCH_BUFFER + 512; }
 	else if(k == ML_DSA_87_K) { total += ML_DSA_SIZE_SCRATCH_BUFFER * 2; }
 
-	total += sizeof(struct shake_ctx);
+	total += sizeof(struct ml_dsa_shake_ctx);
 	total += ML_DSA_SIZE_MEM_KECCAK * sizeof(u64);
 	return total;
 }
