@@ -101,22 +101,6 @@
 
 #include "ml_dsa_linux_kernel_port.h"
 
-// #define shake_ctx       ml_dsa_shake_ctx
-// #define shake128        ml_dsa_shake128
-// #define shake256        ml_dsa_shake256
-// #define shake_squeeze   ml_dsa_shake_squeeze
-// #define sha3_224        ml_dsa_sha3_224
-// #define sha3_256        ml_dsa_sha3_256
-// #define sha3_384        ml_dsa_sha3_384
-// #define sha3_512        ml_dsa_sha3_512
-
-// #define shake_ctx_get_mem ml_dsa_shake_ctx_get_mem
-// #define shake_ctx_init    ml_dsa_shake_ctx_init
-// #define shake_ctx_zero    ml_dsa_shake_ctx_zero
-// #define shake_absorb      ml_dsa_shake_absorb
-// #define shake_finalize    ml_dsa_shake_finalize
-// #define sha_finalize      ml_dsa_sha_finalize
-
 #elif defined(FREERTOS)
 
 #include "ml_dsa_freertos_port.h"
