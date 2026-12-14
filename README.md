@@ -164,6 +164,8 @@ The supplied `USERSPACE` backend implements these operations for Linux userspace
 
 The current scalar Keccak backend uses native byte access to 64-bit lanes and assumes little-endian representation. Porting to other architectures requires checking byte order, integer representation, signed arithmetic behavior, atomic support, and memory-clearing semantics.
 
+The current implementation supports little-endian architectures only. Big-endian architectures are not supported.
+
 ## Public API
 
 The public interface is declared in `ml_dsa.h` and consists of nine functions:
@@ -287,6 +289,20 @@ The library does not authenticate public keys, manage application trust, protect
 FIPS 204 defines the algorithm and its encodings; implementing it does not by itself establish formal validation, independent security audit, or suitability for high-assurance production deployment. Evaluate the implementation and its platform integration before relying on it for security-critical applications.
 
 If you are interested in a more detailed look at safety tests and a more in-depth description, please refer to directory `ml-dsa/portable/tests/dudect_test`.
+
+## Project Status and Future Development
+
+The current implementation is not intended to be the final stage of the project's development. Further architectural refinements, performance optimizations, memory usage improvements, portability enhancements, and security hardening are planned or under consideration.
+
+Potential areas of future development include:
+
+- Further optimization of computational primitives and internal execution flows.
+- Architecture-specific optimizations while preserving the portable C11 implementation.
+- Introduction of a dedicated signing pool for concurrent signature generation, if practical demand justifies it.
+- Additional protection of potentially confidential inputs, including messages and signatures, and their intermediate values, as discussed in Section 3.6.3 of NIST FIPS 204.
+- Further side-channel analysis, security testing, and improvements based on independent reviews and community feedback.
+
+Future development will aim to preserve the fundamental architectural principles of the implementation: modularity, portability, explicit memory management, reduced stack usage, and efficient reuse of computational resources.
 
 ## References
 
